@@ -141,7 +141,13 @@ CREATE TABLE `ORDER` (
     CONSTRAINT `fk_order_voucher` FOREIGN KEY (`voucher_id`) REFERENCES `VOUCHER` (`voucher_id`) ON DELETE SET NULL,
     CONSTRAINT `fk_order_staff` FOREIGN KEY (`staff_id`) REFERENCES `STAFF` (`staff_id`) ON DELETE SET NULL
 );
-
+CREATE TABLE IF NOT EXISTS TABLE_CONNECTIONS (
+    connection_id VARCHAR(64) PRIMARY KEY,
+    table_id INT NOT NULL,
+    last_seen DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_table_id (table_id),
+    INDEX idx_last_seen (last_seen)
+);
 -- 11. Bảng Chi tiết đơn hàng (ORDER_ITEMS)
 CREATE TABLE `ORDER_ITEMS` (
     `order_item_id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -401,3 +407,7 @@ JOIN `MENU_VARIANT` mv ON p.variant_id = mv.variant_id
 JOIN `MENU_ITEM` mi ON mv.item_id = mi.item_id
 WHERE mi.item_name LIKE CONCAT('%', 'Trà Đào', '%') --  TỪ KHÓA TÊN MÓNV
   AND CURRENT_DATE BETWEEN pc.date_start AND IFNULL(pc.date_end, '9999-12-31');
+
+
+
+-- index.php?page=admin_login
