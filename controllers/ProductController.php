@@ -1,176 +1,333 @@
 <?php
 declare(strict_types=1);
 
-require_once "models/Products.php";
+require_once __DIR__ . '/../models/Products.php';
 
-class ProductController {
+class ProductController
+{
     private Products $productModel;
 
-    public function __construct() {
+    public function __construct()
+    {
         $this->productModel = new Products();
     }
 
-    /**
-     * Chuẩn hóa dữ liệu tương thích ngược cho cả Views cũ và mới
-     */
-    private function mapProductData(array $item): array {
-        $name = $item['item_name'] ?? $item['name'] ?? 'Món chưa đặt tên';
-        $image = !empty($item['image_url']) 
-            ? $item['image_url'] 
-            : (!empty($item['image']) 
-                ? $item['image'] 
-                : 'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=400&auto=format&fit=crop');
-
-        $minPrice = (float)($item['min_price'] ?? $item['price'] ?? 0);
-        $maxPrice = (float)($item['max_price'] ?? $minPrice);
-
-        return [
-            // Cặp ID
-            'id'                 => (int)($item['item_id'] ?? $item['id'] ?? 0),
-            'item_id'            => (int)($item['item_id'] ?? $item['id'] ?? 0),
-            
-            // Cặp Tên
-            'name'               => $name,
-            'item_name'          => $name,
-            
-            // Cặp Giá
-            'price'              => $minPrice,
-            'min_price'          => $minPrice,
-            'max_price'          => $maxPrice,
-            'original_max_price' => (float)($item['original_max_price'] ?? $maxPrice),
-            'max_discount'       => (float)($item['max_discount'] ?? 0),
-            
-            // Hình ảnh & Thông tin chi tiết
-            'image'              => $image,
-            'image_url'          => $image,
-            'description'        => $item['description'] ?? '',
-            'options'            => $item['options'] ?? '',
-            'options_list'       => $item['options_list'] ?? [],
-            'category_name'      => $item['category_name'] ?? 'Babo Menu',
-            
-            // Biến thể & Khuyến mãi (nếu có)
-            'variants'           => $item['variants'] ?? [],
-            'active_combos'      => $item['active_combos'] ?? []
-        ];
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | 1. HÀM HỖ TRỢ
+    |--------------------------------------------------------------------------
+    */
 
     /**
-     * Trang chủ hiển thị: Món Mới, Khuyến Mãi và Bán Chạy Nhất từ Database
+     * Đảm bảo session đã được khởi tạo.
      */
- public function index(): void {
+    private function ensureSession(): void
+    {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+    }
 
-        // 1. TRƯỜNG HỢP QUÉT QR TẠI BÀN (Có mã Token an toàn)
-        if (isset($_GET['token'])) {
-            $token = trim($_GET['token']);
-            // Truy vấn kiểm tra token có tồn tại trong bảng TABLES không
-            $table = $this->productModel->getTableByToken($token);
+    /**
+     * Chuyển hướng và kết thúc request.
+     */
+    private function redirect(string $url): void
+    {
+        header('Location: ' . $url);
+        exit;
+    }
 
-            if ($table) {
-                $_SESSION['order_context'] = [
-                    'type'         => 'Tại bàn',
-                    'table_id'     => $table['table_id'],
-                    'table_number' => $table['table_number']
-                ];
+    /**
+     * Chuẩn hóa dữ liệu sản phẩm để tương thích với views/home.php.
+     *
+     * Products trả về các tên cột từ database:
+     * item_id, item_name, image_url...
+     *
+     * View hiện tại sử dụng:
+     * id, name, image...
+     */
+    private function mapProductData(array $item): array
+    {
+        $item['id'] = (int) (
+            $item['item_id'] ??
+            $item['id'] ??
+            0
+        );
+
+        $item['name'] = (string) (
+            $item['item_name'] ??
+            $item['name'] ??
+            ''
+        );
+
+        $item['image'] = (string) (
+            $item['image_url'] ??
+            $item['image'] ??
+            ''
+        );
+
+        $item['category_name'] = (string) (
+            $item['category_name'] ??
+            'Thực đơn'
+        );
+
+        $item['min_price'] = (float) (
+            $item['min_price'] ??
+            $item['price'] ??
+            0
+        );
+
+        $item['max_price'] = (float) (
+            $item['max_price'] ??
+            $item['min_price']
+        );
+
+        $item['original_max_price'] = (float) (
+            $item['original_max_price'] ??
+            $item['max_price']
+        );
+
+        $item['max_discount'] = (float) (
+            $item['max_discount'] ??
+            0
+        );
+
+        return $item;
+    }
+
+    /**
+     * Chuẩn hóa danh sách sản phẩm.
+     */
+    private function mapProductList(array $items): array
+    {
+        return array_map(
+            fn(array $item): array => $this->mapProductData($item),
+            $items
+        );
+    }
+
+    /**
+     * Lấy các combo đang hoạt động để hiển thị banner trang chủ.
+     *
+     * Model hiện tại chỉ có getActiveCombosByItemId(),
+     * vì vậy ta lấy combo từ danh sách sản phẩm và loại bỏ trùng lặp.
+     */
+    private function getHomepageCombos(array $products): array
+    {
+        $combos = [];
+
+        // Giới hạn số sản phẩm để tránh truy vấn quá nhiều.
+        $products = array_slice($products, 0, 12);
+
+        foreach ($products as $product) {
+            $itemId = (int) ($product['item_id'] ?? 0);
+
+            if ($itemId <= 0) {
+                continue;
             }
-        } 
-        // 2. TRƯỜNG HỢP QUÉT QR MANG VỀ (Takeaway)
-        elseif (isset($_GET['mode']) && $_GET['mode'] === 'takeaway') {
-            $_SESSION['order_context'] = [
-                'type'         => 'Mang về',
-                'table_id'     => null,
-                'table_number' => 'Mang về (Take-away)'
-            ];
+
+            $itemCombos = $this->productModel
+                ->getActiveCombosByItemId($itemId);
+
+            foreach ($itemCombos as $combo) {
+                $comboId = (int) ($combo['combo_id'] ?? 0);
+
+                if ($comboId <= 0 || isset($combos[$comboId])) {
+                    continue;
+                }
+
+                $combo['image_url'] = (string) (
+                    $product['image_url'] ?? ''
+                );
+
+                $combos[$comboId] = $combo;
+            }
         }
 
-        // 3. MẶC ĐỊNH (Nếu vào trực tiếp mà chưa có Session -> Gán tạm Bàn 01 để test)
-        if (!isset($_SESSION['order_context'])) {
-            $_SESSION['order_context'] = [
-                'type'         => 'Tại bàn',
-                'table_id'     => 1,
-                'table_number' => 'Bàn 01 (Demo)'
-            ];
-        }
-
-        // Lấy danh sách món hiển thị như bình thường...
-        $rawNew = $this->productModel->getAll();
-        $newProducts = array_map([$this, 'mapProductData'], array_slice($rawNew, 0, 8));
-        $promoProducts = array_map([$this, 'mapProductData'], $this->productModel->getDiscountedProducts(6));
-        $bestsellers = array_map([$this, 'mapProductData'], $this->productModel->getBestSellers(6));
-
-        require_once "views/home.php";
+        return array_values($combos);
     }
 
     /**
-     * Xem chi tiết món ăn (Kèm danh sách biến thể Size, Tùy chọn)
+     * Render trang chủ với các biến dữ liệu thống nhất.
      */
-    public function detail(): void {
-        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-        if ($id <= 0) {
-            header("Location: index.php");
-            exit;
-        }
-
-        $rawItem = $this->productModel->getById($id);
-        if (!$rawItem) {
-            header("Location: index.php");
-            exit;
-        }
-
-        $product = $this->mapProductData($rawItem);
-        $variants = !empty($product['variants']) 
-            ? $product['variants'] 
-            : $this->productModel->getVariantsByItemId($id);
- 
-
-        if (file_exists("views/detail.php")) {
-            require_once "views/detail.php";
-        } else {
-            require_once "views/home.php";
-        }
+    private function renderHome(): void
+    {
+        require __DIR__ . '/../views/home.php';
     }
 
-    /**
-     * Lọc món ăn theo danh mục
-     */
-    public function filterByCategory(): void {
-        $categoryId = isset($_GET['category_id']) ? (int)$_GET['category_id'] : 0;
-        
-        if ($categoryId <= 0) {
-            header("Location: index.php");
-            exit;
+    /*
+    |--------------------------------------------------------------------------
+    | 2. TRANG CHỦ - MENU
+    |--------------------------------------------------------------------------
+    |
+    | Route:
+    | index.php?page=home
+    | index.php?page=order (nếu router đang trỏ về index)
+    */
+
+    public function index(): void
+    {
+        $this->ensureSession();
+
+        $orderContext = $_SESSION['order_context'] ?? [];
+
+        if (!is_array($orderContext)) {
+            $orderContext = [];
         }
 
-        $rawItems = $this->productModel->getByCategory($categoryId);
-        $newProducts = array_map([$this, 'mapProductData'], $rawItems);
-        
-        // Khi lọc danh mục thì ẩn 2 khối ưu đãi và bán chạy
+        // Lấy toàn bộ sản phẩm đang được phép hiển thị.
+        $rawProducts = $this->productModel->getAll(true);
+
+        // Sản phẩm mới.
+        $newProducts = $this->mapProductList($rawProducts);
+
+        // Sản phẩm giảm giá.
+        $promoProducts = $this->mapProductList(
+            $this->productModel->getDiscountedProducts(8)
+        );
+
+        // Sản phẩm bán chạy.
+        $bestsellers = $this->mapProductList(
+            $this->productModel->getBestSellers(8)
+        );
+
+        // Combo đang hoạt động.
+        $activeCombos = $this->getHomepageCombos($rawProducts);
+
+        $this->renderHome();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. CHI TIẾT SẢN PHẨM
+    |--------------------------------------------------------------------------
+    |
+    | Route:
+    | index.php?page=detail&item_id=1
+    */
+
+    public function detail(): void
+    {
+        $this->ensureSession();
+
+        $itemId = (int) (
+            $_GET['item_id'] ??
+            $_GET['id'] ??
+            0
+        );
+
+        if ($itemId <= 0) {
+            $this->redirect('index.php?page=home');
+        }
+
+        $rawProduct = $this->productModel->getById($itemId);
+
+        if (!$rawProduct) {
+            $this->redirect('index.php?page=home');
+        }
+
+        // Chuẩn hóa thông tin sản phẩm.
+        $product = $this->mapProductData($rawProduct);
+
+        // Các biến thể đang bán.
+        $variants = $rawProduct['variants'] ?? [];
+
+        // Combo áp dụng cho sản phẩm.
+        $activeCombos = $rawProduct['active_combos'] ?? [];
+
+        // Các lựa chọn bổ sung.
+        $optionsList = $rawProduct['options_list'] ?? [];
+
+        // Giữ alias để view cũ có thể sử dụng.
+        $item = $product;
+        $orderContext = $_SESSION['order_context'] ?? [];
+
+        if (!is_array($orderContext)) {
+                $orderContext = [];
+        }
+        require __DIR__ . '/../views/detail.php';
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 4. LỌC SẢN PHẨM THEO DANH MỤC
+    |--------------------------------------------------------------------------
+    |
+    | Route:
+    | index.php?page=filter&category_id=1
+    */
+
+    public function filterByCategory(): void
+    {
+        $this->ensureSession();
+
+        $orderContext = $_SESSION['order_context'] ?? [];
+
+        if (!is_array($orderContext)) {
+            $orderContext = [];
+        }
+
+        $categoryId = (int) (
+            $_GET['category_id'] ??
+            $_GET['id'] ??
+            0
+        );
+
+        $rawProducts = [];
+
+        if ($categoryId > 0) {
+            $rawProducts = $this->productModel
+                ->getByCategory($categoryId);
+        }
+
+        $newProducts = $this->mapProductList($rawProducts);
+
+        // Không hiển thị các khu vực không liên quan khi đang lọc.
         $promoProducts = [];
         $bestsellers = [];
+        $activeCombos = [];
 
-        require_once "views/home.php";
+        $this->renderHome();
     }
 
-    /**
-     * Tìm kiếm món ăn theo từ khóa
-     */
-    public function search(): void {
-        $keyword = isset($_GET['keyword']) ? trim((string)$_GET['keyword']) : '';
+    /*
+    |--------------------------------------------------------------------------
+    | 5. TÌM KIẾM SẢN PHẨM
+    |--------------------------------------------------------------------------
+    |
+    | Route:
+    | index.php?page=search&keyword=coffee
+    */
 
-        if ($keyword === '') {
-            $this->index();
-            return;
+    public function search(): void
+    {
+        $this->ensureSession();
+
+        $orderContext = $_SESSION['order_context'] ?? [];
+
+        if (!is_array($orderContext)) {
+            $orderContext = [];
         }
 
-        $rawItems = $this->productModel->search($keyword);
-        $newProducts = array_map([$this, 'mapProductData'], $rawItems);
+        $keyword = trim((string) (
+            $_GET['keyword'] ??
+            $_GET['q'] ??
+            ''
+        ));
 
-        // Khi tìm kiếm thì chỉ hiển thị kết quả tìm được
+        $rawProducts = [];
+
+        if ($keyword !== '') {
+            $rawProducts = $this->productModel->search($keyword);
+        }
+
+        $newProducts = $this->mapProductList($rawProducts);
+
+        // Không hiển thị các khu vực không liên quan khi đang tìm kiếm.
         $promoProducts = [];
         $bestsellers = [];
+        $activeCombos = [];
 
-        require_once "views/home.php";
+        $this->renderHome();
     }
 }

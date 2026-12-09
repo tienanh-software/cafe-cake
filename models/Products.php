@@ -635,4 +635,103 @@ class Products extends BaseModel
 
         return $item;
     }
+
+    /**
+     * Lấy biến thể mặc định của sản phẩm để thêm vào giỏ.
+     * Chọn biến thể đang bán có giá cuối cùng thấp nhất.
+     */
+    public function getDefaultCartVariant(int $itemId): ?array
+    {
+        if ($itemId <= 0) {
+            return null;
+        }
+
+        $sql = "
+            SELECT
+                mi.item_id,
+                mi.item_name,
+                mi.image_url,
+                mi.status AS item_status,
+
+                c.status AS category_status,
+
+                mv.variant_id,
+                mv.variant_name,
+                mv.price AS original_price,
+                mv.discount,
+                (mv.price - mv.discount) AS final_price,
+                mv.status AS variant_status
+
+            FROM MENU_ITEM mi
+
+            INNER JOIN CATEGORY c
+                ON mi.category_id = c.category_id
+
+            INNER JOIN MENU_VARIANT mv
+                ON mi.item_id = mv.item_id
+
+            WHERE mi.item_id = :item_id
+                AND mi.status = 'Còn món'
+                AND c.status = 'Hiển thị'
+                AND mv.status = 'Đang bán'
+
+            ORDER BY
+                (mv.price - mv.discount) ASC,
+                mv.variant_id ASC
+
+            LIMIT 1
+        ";
+
+        return $this->findOne($sql, [
+            ':item_id' => $itemId
+        ]);
+    }
+
+    /**
+     * Lấy thông tin biến thể theo ID.
+     * Dùng để kiểm tra lại món trước khi cập nhật giỏ hàng.
+     */
+    public function getAvailableCartVariant(int $variantId): ?array
+    {
+        if ($variantId <= 0) {
+            return null;
+        }
+
+        $sql = "
+            SELECT
+                mi.item_id,
+                mi.item_name,
+                mi.image_url,
+                mi.status AS item_status,
+
+                c.status AS category_status,
+
+                mv.variant_id,
+                mv.variant_name,
+                mv.price AS original_price,
+                mv.discount,
+                (mv.price - mv.discount) AS final_price,
+                mv.status AS variant_status
+
+            FROM MENU_VARIANT mv
+
+            INNER JOIN MENU_ITEM mi
+                ON mv.item_id = mi.item_id
+
+            INNER JOIN CATEGORY c
+                ON mi.category_id = c.category_id
+
+            WHERE mv.variant_id = :variant_id
+                AND mv.status = 'Đang bán'
+                AND mi.status = 'Còn món'
+                AND c.status = 'Hiển thị'
+
+            LIMIT 1
+        ";
+
+        return $this->findOne($sql, [
+            ':variant_id' => $variantId
+        ]);
+    }
+
 }

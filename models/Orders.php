@@ -368,14 +368,9 @@ class Orders extends BaseModel
                 );
             }
 
-            if ($orderType === 'takeaway') {
-                $tableId = null;
-            }
-
             $paymentMethodId = $this->resolvePaymentMethodId(
-                $data['payment_method'] ?? null
+              $data['payment_method'] ?? 'cash'
             );
-
             $voucherId = isset($data['voucher_id']) &&
                 (int) $data['voucher_id'] > 0
                 ? (int) $data['voucher_id']
@@ -589,7 +584,7 @@ class Orders extends BaseModel
                     ':order_type' => $orderType,
                     ':discount_amount' => $voucherDiscount,
                     ':payment_method' => $paymentMethodId,
-                    ':payment_status' => self::PAYMENT_UNPAID,
+                    ':payment_status' => self::PAYMENT_PAID,
                     ':total_amount' => $totalAmount,
                     ':voucher_id' => $voucherId,
                     ':status' => self::STATUS_PENDING,
