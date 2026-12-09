@@ -15,6 +15,60 @@ public function __construct()
     $this->productModel = new Products();
 }
 
+/**
+ * Trang gọi món sau khi khách quét QR.
+ */
+public function index(): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+
+    // 1. Kiểm tra thông tin QR.
+    $orderContext = $_SESSION['order_context'] ?? [];
+
+    if (
+        !is_array($orderContext) ||
+        empty($orderContext['table_id'])
+    ) {
+        header('Location: index.php?page=home');
+        exit;
+    }
+
+    // 2. Lấy sản phẩm đang được phép bán.
+    $menuItems = $this->productModel->getAll(true);
+
+    // 3. Tạo danh sách danh mục từ chính dữ liệu sản phẩm.
+    $categoryMap = [];
+
+    foreach ($menuItems as $item) {
+        $categoryId = (int)($item['category_id'] ?? 0);
+
+        if ($categoryId <= 0) {
+            continue;
+        }
+
+        $categoryMap[$categoryId] = [
+            'category_id' => $categoryId,
+            'category_name' => $item['category_name'] ?? ''
+        ];
+    }
+
+    $categories = array_values($categoryMap);
+
+    // 4. Chuẩn hóa loại đơn.
+    $contextType = (string)($orderContext['type'] ?? 'dine_in');
+
+    $isTakeaway = in_array(
+        $contextType,
+        ['takeaway', 'Mang về'],
+        true
+    );
+
+    // 5. Render trang gọi món.
+    require __DIR__ . '/../views/order.php';
+}
+
     // =========================================================================
     // 1. DÀNH CHO KHÁCH HÀNG (Đặt món, Thanh toán, Theo dõi đơn)
     // =========================================================================
@@ -282,202 +336,169 @@ private function makeCartItem(array $variant, int $quantity = 1): array
  * URL hiện tại trong home.php:
  * index.php?action=updateCart&op=inc&item_id=...
  */
+
+
 public function updateCart(): void
 {
-    $operation = trim((string)($_GET['op'] ?? 'inc'));
-
     if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
         $_SESSION['cart'] = [];
     }
 
-    // Thêm sản phẩm từ trang chủ bằng item_id.
-    if ($operation === 'add') {
-    $variantId = (int)($_GET['variant_id'] ?? 0);
-    $quantity = (int)($_GET['quantity'] ?? 1);
+    $operation = trim((string)(
+        $_POST['op'] ?? $_GET['op'] ?? ''
+    ));
 
-    $quantity = max(1, min(99, $quantity));
+    $variantId = (int)(
+        $_POST['variant_id'] ?? $_GET['variant_id'] ?? 0
+    );
 
-    if ($variantId <= 0) {
-        $_SESSION['cart_error'] = 'Vui lòng chọn phân loại sản phẩm.';
-        header('Location: index.php?page=cart');
-        exit;
-    }
+    $quantity = max(1, min(99, (int)(
+        $_POST['quantity'] ?? $_GET['quantity'] ?? 1
+    )));
 
-    $variant = $this->productModel->getAvailableCartVariant($variantId);
+    $isAjax = (
+        isset($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+        strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+    );
 
-    if (!$variant) {
-        $_SESSION['cart_error'] = 'Sản phẩm hoặc phân loại hiện không còn bán.';
-        header('Location: index.php?page=cart');
-        exit;
-    }
+    $respond = function (
+        bool $success,
+        string $message
+    ) use ($isAjax): void {
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=utf-8');
 
-    $cartItem = $this->makeCartItem($variant, $quantity);
+            $cart = $_SESSION['cart'] ?? [];
+            $totalQuantity = 0;
+            $totalPrice = 0;
 
-    if (!isset($_SESSION['cart'][$variantId])) {
-        $_SESSION['cart'][$variantId] = $cartItem;
-    } else {
-        $currentQuantity = (int)$_SESSION['cart'][$variantId]['quantity'];
+            foreach ($cart as $item) {
+                $qty = max(0, (int)($item['quantity'] ?? 0));
+                $price = max(0, (float)($item['price'] ?? 0));
 
-        $_SESSION['cart'][$variantId]['quantity'] = min(
-            99,
-            $currentQuantity + $quantity
-        );
-    }
+                $totalQuantity += $qty;
+                $totalPrice += $qty * $price;
+            }
 
-    header('Location: index.php?page=cart');
-    exit;
-}
-    if ($operation === 'inc') {
-        $itemId = filter_input(INPUT_GET, 'item_id', FILTER_VALIDATE_INT);
+            echo json_encode([
+                'success' => $success,
+                'message' => $message,
+                'cart' => $cart,
+                'cartQuantity' => $totalQuantity,
+                'cartTotal' => $totalPrice
+            ], JSON_UNESCAPED_UNICODE);
 
-        if (!$itemId || $itemId <= 0) {
-            $_SESSION['cart_message'] = 'Sản phẩm không hợp lệ.';
-            $this->redirectAfterCart();
+            exit;
         }
 
-        // Lấy biến thể đang bán có giá thấp nhất.
-        $variant = $this->productModel->getDefaultCartVariant($itemId);
+        $_SESSION['cart_message'] = $message;
+
+        header('Location: index.php?page=cart');
+        exit;
+    };
+
+    // ==========================================
+    // ADD: Thêm sản phẩm theo biến thể
+    // ==========================================
+
+    if ($operation === 'add') {
+        if ($variantId <= 0) {
+            $respond(false, 'Vui lòng chọn phân loại sản phẩm.');
+        }
+
+        $variant = $this->productModel->getAvailableCartVariant($variantId);
 
         if (!$variant) {
-            $_SESSION['cart_message'] = 'Sản phẩm hiện không khả dụng.';
-            $this->redirectAfterCart();
+            $respond(false, 'Sản phẩm hoặc phân loại hiện không còn bán.');
         }
 
-        $variantId = (int)$variant['variant_id'];
+        $currentQuantity = (int)(
+            $_SESSION['cart'][$variantId]['quantity'] ?? 0
+        );
 
-        if (isset($_SESSION['cart'][$variantId])) {
-            $_SESSION['cart'][$variantId]['quantity']++;
+        $newQuantity = min(99, $currentQuantity + $quantity);
 
-            // Đồng bộ lại giá và thông tin mới nhất từ database.
-            $_SESSION['cart'][$variantId] = array_merge(
-                $_SESSION['cart'][$variantId],
-                $this->makeCartItem(
-                    $variant,
-                    (int)$_SESSION['cart'][$variantId]['quantity']
-                )
-            );
-        } else {
-            $_SESSION['cart'][$variantId] = $this->makeCartItem($variant);
-        }
+        $_SESSION['cart'][$variantId] = $this->makeCartItem(
+            $variant,
+            $newQuantity
+        );
 
-        $_SESSION['cart_message'] = 'Đã thêm món vào giỏ hàng.';
-        $this->redirectAfterCart();
+        $respond(true, 'Đã thêm món vào giỏ hàng.');
     }
 
-    // Các thao tác còn lại sử dụng variant_id.
-// Thêm trực tiếp biến thể được khách chọn từ trang chi tiết.
-if ($operation === 'add') {
-    $variantId = filter_input(
-        INPUT_GET,
-        'variant_id',
-        FILTER_VALIDATE_INT
-    );
+    // ==========================================
+    // VALIDATE VARIANT
+    // ==========================================
 
-    $quantity = filter_input(
-        INPUT_GET,
-        'quantity',
-        FILTER_VALIDATE_INT
-    );
-
-    $quantity = max(1, min(99, (int)($quantity ?: 1)));
-
-    if (!$variantId || $variantId <= 0) {
-        $_SESSION['cart_message'] = 'Vui lòng chọn biến thể sản phẩm.';
-        $this->redirectAfterCart();
-    }
-
-    $variant = $this->productModel->getAvailableCartVariant($variantId);
-
-    if (!$variant) {
-        $_SESSION['cart_message'] = 'Biến thể này hiện không khả dụng.';
-        $this->redirectAfterCart();
+    if (
+        $variantId <= 0 ||
+        !isset($_SESSION['cart'][$variantId])
+    ) {
+        $respond(false, 'Món này không có trong giỏ hàng.');
     }
 
     $currentQuantity = (int)(
-        $_SESSION['cart'][$variantId]['quantity'] ?? 0
+        $_SESSION['cart'][$variantId]['quantity'] ?? 1
     );
 
-    $newQuantity = min(99, $currentQuantity + $quantity);
+    // ==========================================
+    // PLUS
+    // ==========================================
 
-    $_SESSION['cart'][$variantId] = $this->makeCartItem(
-        $variant,
-        $newQuantity
-    );
+    if ($operation === 'plus') {
+        $variant = $this->productModel->getAvailableCartVariant($variantId);
 
-    $_SESSION['cart_message'] = 'Đã thêm món vào giỏ hàng.';
-    $this->redirectAfterCart();
-}
-
-// Các thao tác còn lại sử dụng variant_id.
-$variantId = filter_input(INPUT_GET, 'variant_id', FILTER_VALIDATE_INT);
-    if (!$variantId || $variantId <= 0) {
-        $_SESSION['cart_message'] = 'Biến thể sản phẩm không hợp lệ.';
-        $this->redirectAfterCart();
-    }
-
-    if (!isset($_SESSION['cart'][$variantId])) {
-        $_SESSION['cart_message'] = 'Món này không có trong giỏ hàng.';
-        $this->redirectAfterCart();
-    }
-
-    switch ($operation) {
-        case 'plus':
-            $variant = $this->productModel->getAvailableCartVariant($variantId);
-
-            if (!$variant) {
-                unset($_SESSION['cart'][$variantId]);
-                $_SESSION['cart_message'] = 'Món đã ngừng bán và được xóa khỏi giỏ.';
-                $this->redirectAfterCart();
-            }
-
-            $quantity = (int)$_SESSION['cart'][$variantId]['quantity'];
-            $quantity = min(99, $quantity + 1);
-
-            $_SESSION['cart'][$variantId] = $this->makeCartItem(
-                $variant,
-                $quantity
-            );
-
-            $_SESSION['cart_message'] = 'Đã tăng số lượng món.';
-            break;
-
-        case 'minus':
-            $quantity = (int)$_SESSION['cart'][$variantId]['quantity'];
-
-            if ($quantity <= 1) {
-                unset($_SESSION['cart'][$variantId]);
-                $_SESSION['cart_message'] = 'Đã xóa món khỏi giỏ hàng.';
-                $this->redirectAfterCart();
-            }
-
-            $variant = $this->productModel->getAvailableCartVariant($variantId);
-
-            if (!$variant) {
-                unset($_SESSION['cart'][$variantId]);
-                $_SESSION['cart_message'] = 'Món đã ngừng bán và được xóa khỏi giỏ.';
-                $this->redirectAfterCart();
-            }
-
-            $_SESSION['cart'][$variantId] = $this->makeCartItem(
-                $variant,
-                $quantity - 1
-            );
-
-            $_SESSION['cart_message'] = 'Đã giảm số lượng món.';
-            break;
-
-        case 'remove':
+        if (!$variant) {
             unset($_SESSION['cart'][$variantId]);
-            $_SESSION['cart_message'] = 'Đã xóa món khỏi giỏ hàng.';
-            break;
+            $respond(false, 'Món đã ngừng bán và được xóa khỏi giỏ.');
+        }
 
-        default:
-            $_SESSION['cart_message'] = 'Thao tác giỏ hàng không hợp lệ.';
-            break;
+        $_SESSION['cart'][$variantId] = $this->makeCartItem(
+            $variant,
+            min(99, $currentQuantity + 1)
+        );
+
+        $respond(true, 'Đã tăng số lượng món.');
     }
 
-    $this->redirectAfterCart();
+    // ==========================================
+    // MINUS
+    // ==========================================
+
+    if ($operation === 'minus') {
+        if ($currentQuantity <= 1) {
+            unset($_SESSION['cart'][$variantId]);
+            $respond(true, 'Đã xóa món khỏi giỏ hàng.');
+        }
+
+        $variant = $this->productModel->getAvailableCartVariant($variantId);
+
+        if (!$variant) {
+            unset($_SESSION['cart'][$variantId]);
+            $respond(false, 'Món đã ngừng bán và được xóa khỏi giỏ.');
+        }
+
+        $_SESSION['cart'][$variantId] = $this->makeCartItem(
+            $variant,
+            $currentQuantity - 1
+        );
+
+        $respond(true, 'Đã giảm số lượng món.');
+    }
+
+    // ==========================================
+    // REMOVE
+    // ==========================================
+
+    if ($operation === 'remove') {
+        unset($_SESSION['cart'][$variantId]);
+
+        $respond(true, 'Đã xóa món khỏi giỏ hàng.');
+    }
+
+    $respond(false, 'Thao tác giỏ hàng không hợp lệ.');
 }
+
 
 /**
  * Lấy danh sách món trong giỏ.

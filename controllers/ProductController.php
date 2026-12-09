@@ -150,10 +150,12 @@ class ProductController
     /**
      * Render trang chủ với các biến dữ liệu thống nhất.
      */
-    private function renderHome(): void
-    {
-        require __DIR__ . '/../views/home.php';
-    }
+  private function renderHome(array $data = []): void
+{
+    extract($data, EXTR_SKIP);
+
+    require __DIR__ . '/../views/home.php';
+}
 
     /*
     |--------------------------------------------------------------------------
@@ -165,37 +167,88 @@ class ProductController
     | index.php?page=order (nếu router đang trỏ về index)
     */
 
-    public function index(): void
-    {
-        $this->ensureSession();
+public function index(): void
+{
+    $this->ensureSession();
 
-        $orderContext = $_SESSION['order_context'] ?? [];
+    // =========================================
+    // 1. XỬ LÝ QR CODE
+    // =========================================
 
-        if (!is_array($orderContext)) {
-            $orderContext = [];
+    $token = trim((string)($_GET['token'] ?? ''));
+
+    if ($token !== '') {
+        require_once __DIR__ . '/../models/Tables.php';
+
+        $tableModel = new Tables();
+        $table = $tableModel->getByQrToken($token);
+
+        if (!$table) {
+            http_response_code(404);
+            exit('Mã QR không hợp lệ hoặc đã bị thu hồi.');
         }
 
-        // Lấy toàn bộ sản phẩm đang được phép hiển thị.
-        $rawProducts = $this->productModel->getAll(true);
+        if (($table['status'] ?? '') === 'Bảo trì') {
+            http_response_code(403);
+            exit('Bàn hiện đang bảo trì.');
+        }
 
-        // Sản phẩm mới.
-        $newProducts = $this->mapProductList($rawProducts);
+        $isTakeaway = strtoupper(trim(
+            (string)($table['table_number'] ?? '')
+        )) === 'TAKE AWAY';
 
-        // Sản phẩm giảm giá.
-        $promoProducts = $this->mapProductList(
-            $this->productModel->getDiscountedProducts(8)
-        );
-
-        // Sản phẩm bán chạy.
-        $bestsellers = $this->mapProductList(
-            $this->productModel->getBestSellers(8)
-        );
-
-        // Combo đang hoạt động.
-        $activeCombos = $this->getHomepageCombos($rawProducts);
-
-        $this->renderHome();
+        $_SESSION['order_context'] = [
+            'type' => $isTakeaway ? 'takeaway' : 'dine_in',
+            'table_id' => (int)$table['table_id'],
+            'table_number' => (string)$table['table_number'],
+            'qr_token' => $token,
+        ];
     }
+
+    // =========================================
+    // 2. LẤY THÔNG TIN PHIÊN ĐẶT MÓN
+    // =========================================
+
+    $orderContext = $_SESSION['order_context'] ?? [];
+
+    if (!is_array($orderContext)) {
+        $orderContext = [];
+    }
+
+    // =========================================
+    // 3. LẤY DANH SÁCH SẢN PHẨM
+    // =========================================
+
+    $rawProducts = $this->productModel->getAll(true);
+
+    // Sản phẩm mới
+    $newProducts = $this->mapProductList($rawProducts);
+
+    // Sản phẩm khuyến mãi
+    $promoProducts = $this->mapProductList(
+        $this->productModel->getDiscountedProducts(8)
+    );
+
+    // Sản phẩm bán chạy
+    $bestsellers = $this->mapProductList(
+        $this->productModel->getBestSellers(8)
+    );
+
+    // Combo đang hoạt động
+    $activeCombos = $this->getHomepageCombos($rawProducts);
+
+    // =========================================
+    // 4. TRUYỀN DỮ LIỆU SANG VIEW
+    // =========================================
+
+    $this->renderHome([
+        'newProducts' => $newProducts,
+        'promoProducts' => $promoProducts,
+        'bestsellers' => $bestsellers,
+        'activeCombos' => $activeCombos,
+        'orderContext' => $orderContext,
+    ]);
+}
 
     /*
     |--------------------------------------------------------------------------

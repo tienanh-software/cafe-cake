@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+ini_set('display_startup_errors', '1');
+ini_set('log_errors', '1');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -29,13 +34,17 @@ $routes = [
     'public' => true,
 ],
 
-'add_to_cart' => [
-    'controller' => 'OrderController',
-    'action' => 'addToCart',
-    'public' => true,
+// 'add_to_cart' => [
+//     'controller' => 'OrderController',
+//     'action' => 'addToCart',
+//     'public' => true,
+// ],
+'api_admin_tables_stream' => [
+    'controller' => 'AdminTableController',
+    'action' => 'apiAdminTablesStream',
 ],
 'order' => [
-    'controller' => 'ProductController',
+    'controller' => 'OrderController',
     'action' => 'index',
     'public' => true,
 ],

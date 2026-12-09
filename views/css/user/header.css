@@ -64,19 +64,19 @@
 }
 
 .brand-wordmark {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    flex-shrink: 0; /* Không bị bóp méo khi màn hình hẹp */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0; /* Không bị bóp méo khi màn hình hẹp */
 }
 
 .brand-logo {
-    height: 42px;      /* Chỉnh 36px - 48px tùy độ cao header của bạn */
-    width: auto;       /* Giữ đúng tỷ lệ logo, không bị méo hình */
-    max-width: 180px;  /* Tránh logo ngang quá dài đè vào thanh tìm kiếm */
-    object-fit: contain;
-    display: block;
+  height: 42px; /* Chỉnh 36px - 48px tùy độ cao header của bạn */
+  width: auto; /* Giữ đúng tỷ lệ logo, không bị méo hình */
+  max-width: 180px; /* Tránh logo ngang quá dài đè vào thanh tìm kiếm */
+  object-fit: contain;
+  display: block;
 }
 
 /* Header Search Bar */
@@ -158,8 +158,9 @@
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .header-order-btn:hover {
@@ -216,8 +217,9 @@
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .drawer-filter-link:hover,
@@ -248,5 +250,241 @@
   .header-order-btn {
     padding: 0.45rem 0.9rem;
     font-size: 0.82rem;
+  }
+}
+
+/* ==========================================
+   COCAKE HEADER - NEW ACTIONS
+========================================== */
+
+.site-header {
+  position: relative;
+  z-index: 100;
+  font-family: "Be Vietnam Pro", sans-serif;
+}
+
+.header-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.header-search-form {
+  flex: 1;
+  max-width: 520px;
+}
+
+.header-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.header-tracking-btn,
+.header-cart-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 43px;
+  padding: 0 16px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.header-tracking-btn {
+  color: #805237;
+  background: #f4eee9;
+}
+
+.header-cart-btn {
+  color: white;
+  background: #b76e45;
+}
+
+.header-tracking-btn:hover,
+.header-cart-btn:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+.header-tracking-btn.active,
+.header-cart-btn.active {
+  outline: 2px solid #805237;
+  outline-offset: 2px;
+}
+
+.header-action-icon {
+  font-size: 17px;
+}
+
+.cart-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #dc3545;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ==========================================
+   MOBILE HAMBURGER
+========================================== */
+
+.drawer-checkbox {
+  display: none;
+}
+
+.menu-toggle-btn {
+  display: none;
+  cursor: pointer;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 8px;
+  background: #f4eee9;
+}
+
+.hamburger-line {
+  width: 19px;
+  height: 2px;
+  background: #805237;
+  border-radius: 3px;
+}
+
+/* ==========================================
+   MOBILE DRAWER
+========================================== */
+
+.drawer-heading {
+  padding-bottom: 15px;
+  border-bottom: 1px solid #eee;
+}
+
+.drawer-heading strong {
+  color: #805237;
+  font-size: 15px;
+}
+
+.drawer-heading p {
+  color: #888;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+@media (max-width: 768px) {
+  .header-container {
+    gap: 10px;
+    padding: 10px 15px;
+  }
+
+  .menu-toggle-btn {
+    display: flex;
+  }
+
+  .header-search-form {
+    display: none;
+  }
+
+  .header-action {
+    margin-left: auto;
+  }
+
+  .header-tracking-btn {
+    display: none;
+  }
+
+  .header-cart-btn {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .header-action-icon {
+    font-size: 16px;
+  }
+
+  .category-drawer {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: 100%;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    z-index: 999;
+  }
+
+  .drawer-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .drawer-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+
+  .drawer-label {
+    width: 100%;
+    font-weight: 700;
+    color: #805237;
+    margin-bottom: 4px;
+  }
+
+  .drawer-filter-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 13px;
+    border-radius: 8px;
+    background: #f8f3ef;
+    color: #805237;
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .drawer-filter-link.active {
+    background: #b76e45;
+    color: white;
+  }
+
+  #menu-drawer-toggle:checked ~ .site-header .category-drawer {
+    display: block;
+  }
+}
+
+@media (min-width: 769px) {
+  .category-drawer {
+    display: none !important;
   }
 }

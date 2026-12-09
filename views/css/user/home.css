@@ -4,12 +4,12 @@
    ========================================================================== */
 
 :root {
-  --color-coffee: #6F4E37;
-  --color-cream: #F5EBDD;
-  --color-white: #FFFFFF;
-  --color-espresso: #3B2922;
-  --color-sage: #87977A;
-  --color-canvas: #FAF7F2;
+  --color-coffee: #6f4e37;
+  --color-cream: #f5ebdd;
+  --color-white: #ffffff;
+  --color-espresso: #3b2922;
+  --color-sage: #87977a;
+  --color-canvas: #faf7f2;
   --color-border: rgba(59, 41, 34, 0.1);
   --color-muted: rgba(59, 41, 34, 0.65);
   --shadow-card: 0 4px 18px rgba(59, 41, 34, 0.06);
@@ -32,7 +32,11 @@ html {
 }
 
 body {
-  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    "Be Vietnam Pro",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   background-color: var(--color-canvas);
   color: var(--color-espresso);
   line-height: 1.55;
@@ -98,7 +102,11 @@ img {
 .slide-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(59, 41, 34, 0.08) 20%, rgba(59, 41, 34, 0.82) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(59, 41, 34, 0.08) 20%,
+    rgba(59, 41, 34, 0.82) 100%
+  );
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -136,8 +144,9 @@ img {
   border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.42);
   cursor: pointer;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              width 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #slide-1:checked ~ .slider-dots label[for="slide-1"],
@@ -182,7 +191,11 @@ img {
 }
 
 .promo-banner {
-  background: linear-gradient(120deg, var(--color-espresso) 0%, var(--color-coffee) 100%);
+  background: linear-gradient(
+    120deg,
+    var(--color-espresso) 0%,
+    var(--color-coffee) 100%
+  );
   color: var(--color-white);
   border-radius: var(--radius-md);
   padding: 1.15rem 1.4rem;
@@ -240,8 +253,9 @@ img {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-card);
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .product-card:hover {
@@ -349,8 +363,9 @@ img {
   border-radius: 8px;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-action-btn:hover {
@@ -410,8 +425,9 @@ img {
   border-radius: 12px;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-primary-lg:hover {
@@ -467,8 +483,9 @@ img {
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-              color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .filter-tab:hover {
@@ -638,7 +655,7 @@ img {
 }
 
 .size-trigger::after {
-  content: '▾';
+  content: "▾";
   font-size: 0.75rem;
   color: var(--color-coffee);
 }
@@ -649,7 +666,7 @@ img {
 }
 
 .size-dropdown[open] .size-trigger::after {
-  content: '▴';
+  content: "▴";
 }
 
 .size-menu {
@@ -1393,4 +1410,3 @@ button.cart-submit-btn {
   color: var(--color-muted);
   padding: 0.5rem 0;
 }
-

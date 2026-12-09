@@ -10,6 +10,67 @@ class Products extends BaseModel
         parent::__construct();
     }
 
+/**
+ * Trang gọi món sau khi khách quét QR.
+ */
+public function index(): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+
+    // 1. Kiểm tra ngữ cảnh bàn từ QR.
+    $orderContext = $_SESSION['order_context'] ?? [];
+
+    if (
+        !is_array($orderContext) ||
+        empty($orderContext['table_id'])
+    ) {
+        header('Location: index.php?page=home');
+        exit;
+    }
+
+    // 2. Lấy danh sách sản phẩm đang được phép bán.
+    $products = $this->productModel->getAll(true);
+
+    // 3. Tạo danh sách danh mục từ dữ liệu sản phẩm.
+    $categories = [];
+
+    foreach ($products as $product) {
+        $categoryId = (int) ($product['category_id'] ?? 0);
+
+        if ($categoryId <= 0) {
+            continue;
+        }
+
+        if (!isset($categories[$categoryId])) {
+            $categories[$categoryId] = [
+                'category_id' => $categoryId,
+                'category_name' => $product['category_name'] ?? ''
+            ];
+        }
+    }
+
+    $categories = array_values($categories);
+
+    // 4. Lấy thông tin giỏ hàng hiện tại.
+    $cart = $this->getCart();
+    $cartQuantity = $this->getCartQuantity();
+    $cartTotal = $this->getCartTotal();
+
+    // 5. Thông tin loại đơn hàng.
+    $orderType = $orderContext['type'] ?? 'dine_in';
+
+    $isTakeaway = in_array(
+        $orderType,
+        ['takeaway', 'Mang về'],
+        true
+    );
+
+    // 6. Render giao diện gọi món.
+    require __DIR__ . '/../views/order.php';
+}
+
     /**
      * 1. Lấy toàn bộ sản phẩm
      */

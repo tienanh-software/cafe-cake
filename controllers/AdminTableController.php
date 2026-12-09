@@ -21,7 +21,7 @@ class AdminTableController
     {
         AdminAuthController::requireAuth();
 
-        $this->connModel->cleanupExpiredAndSyncTables(20);
+        $this->connModel->cleanupExpiredAndSyncTables(45);
         $tables = $this->tableModel->getAll();
 
         // Tự sinh qr_token nếu bàn chưa có
@@ -138,13 +138,14 @@ public function scanQr(): void
         'qr_token' => $token,
     ];
 
-    // Không thay đổi trạng thái TAKE AWAY.
-    if (!$isTakeaway && $table['status'] === 'Trống') {
-        $this->tableModel->updateStatus(
-            (int)$table['table_id'],
-            'Đang phục vụ'
-        );
-    }
+ if ($table['status'] === 'Bảo trì') {
+    http_response_code(403);
+    echo json_encode([
+        'ok' => false,
+        'message' => 'Bàn hiện đang bảo trì.'
+    ]);
+    exit;
+}
 
     // Chuyển đến ProductController::index().
     header('Location: index.php?page=order');
@@ -175,12 +176,12 @@ public function scanQr(): void
             echo json_encode(['ok' => false]);
             exit;
         }
-
-        $this->connModel->upsertHeartbeat($connId, $tableId);
-
         if ($table['status'] !== 'Bảo trì' && $table['status'] !== 'Đang phục vụ') {
             $this->tableModel->updateStatus($tableId, 'Đang phục vụ');
         }
+        $this->connModel->upsertHeartbeat($connId, $tableId);
+
+
 
         echo json_encode(['ok' => true]);
         exit;
@@ -256,7 +257,7 @@ public function scanQr(): void
                 break;
             }
 
-            $this->connModel->cleanupExpiredAndSyncTables(20);
+            $this->connModel->cleanupExpiredAndSyncTables(45);
             $tables = $this->tableModel->getAll();
             $counts = $this->connModel->getActiveCountsMap();
 
@@ -285,4 +286,4 @@ public function scanQr(): void
         }
         exit;
     }
-}
+} 

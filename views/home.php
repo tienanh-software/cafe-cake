@@ -1,95 +1,95 @@
 <?php
-    declare(strict_types=1);
+declare(strict_types=1);
 
-    $currentPage = 'home';
-    $orderContext = (
-        isset($orderContext) && is_array($orderContext)
-    )
-        ? $orderContext
-        : ($_SESSION['order_context'] ?? null);
+$currentPage = 'home';
 
-    $orderContext = is_array($orderContext) ? $orderContext : [];
-    $actionName = trim((string)($_GET['page'] ?? $_GET['action'] ?? 'home'));
-    $isFilteredView = in_array($actionName, ['filter', 'search'], true);
-    $searchQuery = trim((string)($_GET['keyword'] ?? $_GET['q'] ?? ''));
+// Router của dự án sử dụng page, không sử dụng action.
+$pageName = trim((string)($_GET['page'] ?? 'home'));
 
-    $promoProducts = isset($promoProducts) && is_array($promoProducts) ? $promoProducts : [];
-    $newProducts = isset($newProducts) && is_array($newProducts) ? $newProducts : [];
-    $bestsellers = isset($bestsellers) && is_array($bestsellers) ? $bestsellers : [];
-    $activeCombos = isset($activeCombos) && is_array($activeCombos) ? $activeCombos : [];
+$isDetailView = (
+    $pageName === 'detail'
+    && isset($product)
+    && is_array($product)
+    && !empty($product)
+);
 
-    // Nếu chưa có dữ liệu từ Database (hoặc DB chưa khởi tạo), hiển thị danh sách mẫu dự phòng
-    if (!$isFilteredView && empty($promoProducts) && empty($newProducts) && empty($bestsellers)) {
-        $promoProducts = [
-            [
-                'id' => 1, 'category_name' => 'Cà phê', 'name' => 'Cà Phê Muối Kem Béo',
-                'min_price' => 45000, 'original_max_price' => 59000, 'max_discount' => 14000,
-                'image' => 'asset/images/salted-coffee.jpg',
-            ],
-            [
-                'id' => 5, 'category_name' => 'Bánh ngọt', 'name' => 'Basque Cheesecake Nướng',
-                'min_price' => 59000, 'original_max_price' => 75000, 'max_discount' => 16000,
-                'image' => 'asset/images/morning-combo.jpg',
-            ],
-            [
-                'id' => 4, 'category_name' => 'Bánh ngọt', 'name' => 'Croissant Hạnh Nhân Nướng',
-                'min_price' => 54000, 'original_max_price' => 68000, 'max_discount' => 14000,
-                'image' => 'asset/images/almond-croissant.jpg',
-            ],
-        ];
+$isFilteredView = in_array($pageName, ['filter', 'search'], true);
 
-        $newProducts = [
-            [
-                'id' => 2, 'category_name' => 'Trà & Matcha', 'name' => 'Uji Matcha Yến Mạch',
-                'min_price' => 65000, 'image' => 'asset/images/matcha-oat.jpg',
-            ],
-            [
-                'id' => 4, 'category_name' => 'Bánh ngọt', 'name' => 'Croissant Hạnh Nhân Nướng',
-                'min_price' => 54000, 'image' => 'asset/images/almond-croissant.jpg',
-            ],
-            [
-                'id' => 3, 'category_name' => 'Bánh ngọt', 'name' => 'Tiramisu Cacao Cổ Điển',
-                'min_price' => 68000, 'image' => 'asset/images/tiramisu.jpg',
-            ],
-        ];
+$searchQuery = trim((string)($_GET['keyword'] ?? $_GET['q'] ?? ''));
 
-        $bestsellers = [
-            [
-                'id' => 1, 'category_name' => 'Cà phê', 'name' => 'Cà Phê Muối Kem Béo',
-                'min_price' => 45000, 'image' => 'asset/images/salted-coffee.jpg',
-            ],
-            [
-                'id' => 3, 'category_name' => 'Bánh ngọt', 'name' => 'Tiramisu Cacao Cổ Điển',
-                'min_price' => 68000, 'image' => 'asset/images/tiramisu.jpg',
-            ],
-            [
-                'id' => 2, 'category_name' => 'Trà & Matcha', 'name' => 'Uji Matcha Yến Mạch',
-                'min_price' => 65000, 'image' => 'asset/images/matcha-oat.jpg',
-            ],
-        ];
-    }
+$promoProducts = isset($promoProducts) && is_array($promoProducts)
+    ? $promoProducts
+    : [];
 
-    // Slide ảnh chỉ hiển thị Tên & Ngày áp dụng từ $activeCombos (hoặc mặc định)
-    $slides = [];
-    foreach (array_slice($activeCombos, 0, 3) as $combo) {
-        $start = !empty($combo['date_start']) ? date('d/m/Y', strtotime((string)$combo['date_start'])) : '';
-        $end = !empty($combo['date_end']) ? date('d/m/Y', strtotime((string)$combo['date_end'])) : '';
-        $dateText = ($start !== '' && $end !== '')
-            ? "Áp dụng: {$start} – {$end}"
-            : ($start !== '' ? "Áp dụng từ: {$start}" : 'Đang áp dụng tại quán');
+$newProducts = isset($newProducts) && is_array($newProducts)
+    ? $newProducts
+    : [];
 
-        $slides[] = [
-            'title' => (string)($combo['combo_name'] ?? 'Chương trình ưu đãi tại quán'),
-            'date'  => $dateText,
-            'image' => !empty($combo['image_url']) ? (string)$combo['image_url'] : 'asset/images/hero-cafe.jpg',
-        ];
-    }
+$bestsellers = isset($bestsellers) && is_array($bestsellers)
+    ? $bestsellers
+    : [];
 
+$variants = isset($variants) && is_array($variants)
+    ? $variants
+    : [];
 
+$promoProducts = isset($promoProducts) && is_array($promoProducts) ? $promoProducts : [];
+$newProducts = isset($newProducts) && is_array($newProducts) ? $newProducts : [];
+$bestsellers = isset($bestsellers) && is_array($bestsellers) ? $bestsellers : [];
+$variants = isset($variants) && is_array($variants) ? $variants : [];
 
-    require __DIR__ . '/layouts/users/header.php';
-    ?>
+// Slide ảnh tĩnh cho trang chủ (không có hàm lấy danh sách slide/combo toàn cục trong ProductController)
+$slides = [];
+if (!$isFilteredView && !$isDetailView) {
+    $slides = [
+        [
+            'title' => 'Ưu đãi Cà phê Muối & Bánh Ngọt mỗi sáng',
+            'date'  => 'Áp dụng: 01/12/2026 – 15/12/2026',
+            'image' => 'asset/images/hero-cafe.jpg',
+        ],
+        [
+            'title' => 'Ra mắt Uji Matcha Yến Mạch Nhật Bản',
+            'date'  => 'Áp dụng: 25/11/2026 – 31/12/2026',
+            'image' => 'asset/images/matcha-oat.jpg',
+        ],
+        [
+            'title' => 'Giảm giá cuối tuần Bánh Croissant & Tiramisu',
+            'date'  => 'Áp dụng: Thứ 6 – Chủ Nhật hàng tuần',
+            'image' => 'asset/images/tiramisu.jpg',
+        ],
+    ];
+}
 
+require __DIR__ . '/layouts/users/header.php';
+?>
+<?php
+$orderContext = $_SESSION['order_context'] ?? [];
+
+$orderType = (string)($orderContext['type'] ?? '');
+$tableNumber = trim((string)($orderContext['table_number'] ?? ''));
+
+$isDineIn = $orderType === 'dine_in';
+$isTakeaway = $orderType === 'takeaway';
+?>
+
+<?php if ($isDineIn && $tableNumber !== ''): ?>
+<div class="order-location-banner">
+    <span class="location-icon">📍</span>
+    <div class="location-content">
+        <strong>CoCake xin chào!</strong>
+        <span>Bạn đang gọi món tại <strong><?= htmlspecialchars($tableNumber, ENT_QUOTES, 'UTF-8') ?></strong></span>
+    </div>
+</div>
+
+<?php elseif ($isTakeaway): ?>
+<div class="order-location-banner takeaway-banner">
+    <span class="location-icon">🛍️</span>
+    <div class="location-content">
+        <strong>CoCake xin chào!</strong>
+        <span>Bạn đang đặt đơn hàng <strong>Mang đi (TAKE AWAY)</strong></span>
+    </div>
+</div>
+<?php endif; ?>
 <main class="page-wrapper">
     <?php if (!empty($slides)): ?>
     <!-- Image Slide Banner (Title & Applicable Dates only) -->
@@ -122,14 +122,91 @@
     </section>
     <?php endif; ?>
 
-    <?php if ($isFilteredView): ?>
+    <?php if ($isDetailView): ?>
+    <?php
+        $detailName = (string)($product['name'] ?? $product['item_name'] ?? 'Chi tiết món');
+        $detailCat = (string)($product['category_name'] ?? 'Thực đơn');
+        $detailDesc = trim((string)($product['description'] ?? ''));
+        $detailImg = !empty($product['image']) ? (string)$product['image'] : 'asset/images/salted-coffee.jpg';
+        $detailMinPrice = (float)($product['min_price'] ?? $product['price'] ?? 0);
+        $detailOptions = isset($product['options_list']) && is_array($product['options_list']) ? $product['options_list'] : [];
+        $detailCombos = isset($product['active_combos']) && is_array($product['active_combos']) ? $product['active_combos'] : [];
+        ?>
+    <div class="filter-status-bar">
+        <span>Chi tiết món: <?= htmlspecialchars($detailName, ENT_QUOTES, 'UTF-8') ?></span>
+        <a href="index.php" class="filter-reset-link">Quay lại trang chủ</a>
+    </div>
+
+    <section class="showcase-section" aria-labelledby="detail-heading">
+        <article class="menu-row">
+            <div class="menu-row-thumb">
+                <img src="<?= htmlspecialchars($detailImg, ENT_QUOTES, 'UTF-8') ?>"
+                    alt="<?= htmlspecialchars($detailName, ENT_QUOTES, 'UTF-8') ?>" class="menu-row-img">
+            </div>
+
+            <div class="menu-row-info">
+                <span class="product-category"><?= htmlspecialchars($detailCat, ENT_QUOTES, 'UTF-8') ?></span>
+                <div class="menu-row-top">
+                    <h1 id="detail-heading" class="menu-row-title">
+                        <?= htmlspecialchars($detailName, ENT_QUOTES, 'UTF-8') ?></h1>
+                    <span class="menu-row-price">Từ <?= number_format($detailMinPrice, 0, ',', '.') ?>đ</span>
+                </div>
+
+                <?php if ($detailDesc !== ''): ?>
+                <p class="menu-row-desc"><?= htmlspecialchars($detailDesc, ENT_QUOTES, 'UTF-8') ?></p>
+                <?php endif; ?>
+
+                <?php if (!empty($variants)): ?>
+                <div class="voucher-chips" aria-label="Danh sách kích cỡ">
+                    <?php foreach ($variants as $variant): ?>
+                    <?php
+                                $vName = (string)($variant['variant_name'] ?? 'Mặc định');
+                                $vFinal = (float)($variant['final_price'] ?? $variant['original_price'] ?? 0);
+                                ?>
+                    <span class="voucher-chip">
+                        <?= htmlspecialchars($vName, ENT_QUOTES, 'UTF-8') ?> ·
+                        <?= number_format($vFinal, 0, ',', '.') ?>đ
+                    </span>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+
+                <?php if (!empty($detailOptions)): ?>
+                <div class="note-options" aria-label="Tùy chọn phục vụ">
+                    <?php foreach ($detailOptions as $opt): ?>
+                    <span class="note-choice"><?= htmlspecialchars((string)$opt, ENT_QUOTES, 'UTF-8') ?></span>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+
+                <div class="tracking-actions">
+                    <a href="index.php?action=order" class="btn-primary-lg">Đến trang gọi món</a>
+                    <a href="index.php" class="btn-secondary-lg">Xem thực đơn khác</a>
+                </div>
+            </div>
+
+            <?php if (!empty($detailCombos)): ?>
+            <?php foreach ($detailCombos as $combo): ?>
+            <div class="inline-promo-bar">
+                <span class="inline-promo-text">
+                    <span class="inline-promo-label">Ưu đãi áp dụng:</span>
+                    <?= htmlspecialchars((string)($combo['combo_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                    (<?= htmlspecialchars((string)($combo['variant_name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>:
+                    <?= number_format((float)($combo['promo_price'] ?? 0), 0, ',', '.') ?>đ)
+                </span>
+            </div>
+            <?php endforeach; ?>
+            <?php endif; ?>
+        </article>
+    </section>
+    <?php elseif ($isFilteredView): ?>
     <div class="filter-status-bar">
         <span>
-            <?= $actionName === 'search'
-                        ? 'Kết quả tìm kiếm cho: "' . htmlspecialchars($searchQuery, ENT_QUOTES, 'UTF-8') . '"'
-                        : 'Đang lọc sản phẩm theo danh mục đã chọn' ?>
+            <?= $pageName === 'search'
+    ? 'Kết quả tìm kiếm cho: "' . htmlspecialchars($searchQuery, ENT_QUOTES, 'UTF-8') . '"'
+    : 'Đang lọc sản phẩm theo danh mục đã chọn' ?>#region
         </span>
-        <a href="index.php?page=home" class="filter-reset-link">
+        <a href="index.php" class="filter-reset-link">
             Xem tất cả
         </a>
     </div>
@@ -137,7 +214,7 @@
     <section class="showcase-section" aria-labelledby="filtered-heading">
         <div class="section-header">
             <h2 id="filtered-heading" class="section-title">Sản phẩm phù hợp</h2>
-            <a href="index.php?page=home" class="section-link">
+            <a href="index.php?page=order" class="section-link">
                 Mua ngay
             </a>
         </div>
@@ -148,24 +225,26 @@
         <div class="product-grid">
             <?php foreach ($newProducts as $item): ?>
             <?php
-                            $price = (float)($item['min_price'] ?? $item['price'] ?? 0);
-                            $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/salted-coffee.jpg';
-                            ?>
+                        $price = (float)($item['min_price'] ?? $item['price'] ?? 0);
+                        $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/salted-coffee.jpg';
+                        $itemId = (int)($item['id'] ?? $item['item_id'] ?? 0);
+                        ?>
             <article class="product-card">
                 <div class="product-thumb">
                     <img src="<?= htmlspecialchars($img, ENT_QUOTES, 'UTF-8') ?>"
-                        alt="<?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>" class="product-image">
+                        alt="<?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        class="product-image">
                 </div>
                 <div class="product-body">
                     <span
                         class="product-category"><?= htmlspecialchars((string)($item['category_name'] ?? 'Thực đơn'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <h3 class="product-name"><?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>
+                    <h3 class="product-name"><?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                     </h3>
                     <div class="product-footer">
                         <div class="price-group">
                             <span class="price-current"><?= number_format($price, 0, ',', '.') ?>đ</span>
                         </div>
-                        <a href="index.php?page=detail&item_id=<?= (int)$item['id'] ?>" class="card-action-btn">
+                        <a href="index.php?action=detail&id=<?= $itemId ?>" class="card-action-btn">
                             Chọn món
                         </a>
                     </div>
@@ -176,11 +255,11 @@
         <?php endif; ?>
     </section>
     <?php else: ?>
-    <!-- Section 1: Ưu đãi (Sale Products - Không dùng combo box) -->
+    <!-- Section 1: Ưu đãi (Sale Products) -->
     <section class="showcase-section" aria-labelledby="sale-heading">
         <div class="section-header">
             <h2 id="sale-heading" class="section-title">Khu vực Ưu đãi</h2>
-            <a href="index.php?page=home" class="section-link">
+            <a href="index.php?action=order" class="section-link">
                 Mua ngay
             </a>
         </div>
@@ -191,24 +270,26 @@
         <div class="product-grid">
             <?php foreach ($promoProducts as $item): ?>
             <?php
-                            $salePrice = (float)($item['min_price'] ?? $item['price'] ?? 0);
-                            $origPrice = (float)($item['original_max_price'] ?? $salePrice);
-                            $pct = $origPrice > $salePrice && $origPrice > 0
-                                ? (int)round((($origPrice - $salePrice) / $origPrice) * 100)
-                                : 0;
-                            $badge = $pct > 0 ? "SALE -{$pct}%" : 'SALE';
-                            $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/salted-coffee.jpg';
-                            ?>
+                        $salePrice = (float)($item['min_price'] ?? $item['price'] ?? 0);
+                        $origPrice = (float)($item['original_max_price'] ?? $salePrice);
+                        $pct = $origPrice > $salePrice && $origPrice > 0
+                            ? (int)round((($origPrice - $salePrice) / $origPrice) * 100)
+                            : 0;
+                        $badge = $pct > 0 ? "SALE -{$pct}%" : 'SALE';
+                        $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/salted-coffee.jpg';
+                        $itemId = (int)($item['id'] ?? $item['item_id'] ?? 0);
+                        ?>
             <article class="product-card">
                 <div class="product-thumb">
                     <img src="<?= htmlspecialchars($img, ENT_QUOTES, 'UTF-8') ?>"
-                        alt="<?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>" class="product-image">
+                        alt="<?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        class="product-image">
                     <span class="product-tag tag-sale"><?= htmlspecialchars($badge, ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
                 <div class="product-body">
                     <span
                         class="product-category"><?= htmlspecialchars((string)($item['category_name'] ?? 'Ưu đãi'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <h3 class="product-name"><?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>
+                    <h3 class="product-name"><?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                     </h3>
                     <div class="product-footer">
                         <div class="price-group">
@@ -217,7 +298,7 @@
                             <span class="price-original"><?= number_format($origPrice, 0, ',', '.') ?>đ</span>
                             <?php endif; ?>
                         </div>
-                        <a href="index.php?page=detail&item_id=<?= (int)$item['id'] ?>" class="card-action-btn">
+                        <a href="index.php?action=detail&id=<?= $itemId ?>" class="card-action-btn">
                             Chọn món
                         </a>
                     </div>
@@ -232,7 +313,7 @@
     <section class="showcase-section" aria-labelledby="new-heading">
         <div class="section-header">
             <h2 id="new-heading" class="section-title">Khu vực Món mới</h2>
-            <a href="index.php?page=home" class="section-link">
+            <a href="index.php?action=order" class="section-link">
                 Mua ngay
             </a>
         </div>
@@ -243,25 +324,27 @@
         <div class="product-grid">
             <?php foreach (array_slice($newProducts, 0, 6) as $item): ?>
             <?php
-                            $price = (float)($item['min_price'] ?? $item['price'] ?? 0);
-                            $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/matcha-oat.jpg';
-                            ?>
+                        $price = (float)($item['min_price'] ?? $item['price'] ?? 0);
+                        $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/matcha-oat.jpg';
+                        $itemId = (int)($item['id'] ?? $item['item_id'] ?? 0);
+                        ?>
             <article class="product-card">
                 <div class="product-thumb">
                     <img src="<?= htmlspecialchars($img, ENT_QUOTES, 'UTF-8') ?>"
-                        alt="<?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>" class="product-image">
+                        alt="<?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        class="product-image">
                     <span class="product-tag tag-new">NEW</span>
                 </div>
                 <div class="product-body">
                     <span
                         class="product-category"><?= htmlspecialchars((string)($item['category_name'] ?? 'Món mới'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <h3 class="product-name"><?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>
+                    <h3 class="product-name"><?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                     </h3>
                     <div class="product-footer">
                         <div class="price-group">
                             <span class="price-current"><?= number_format($price, 0, ',', '.') ?>đ</span>
                         </div>
-                        <a href="index.php?page=detail&item_id=<?= (int)$item['id'] ?>" class="card-action-btn">
+                        <a href="index.php?action=detail&id=<?= $itemId ?>" class="card-action-btn">
                             Chọn món
                         </a>
                     </div>
@@ -276,7 +359,7 @@
     <section class="showcase-section" aria-labelledby="bestseller-heading">
         <div class="section-header">
             <h2 id="bestseller-heading" class="section-title">Khu vực Bán chạy</h2>
-            <a href="index.php?page=home" class="section-link">
+            <a href="index.php?action=order" class="section-link">
                 Mua ngay
             </a>
         </div>
@@ -287,24 +370,28 @@
         <div class="product-grid">
             <?php foreach ($bestsellers as $item): ?>
             <?php
-                            $price = (float)($item['min_price'] ?? $item['price'] ?? 0);
-                            $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/tiramisu.jpg';
-                            ?>
+                        $price = (float)($item['min_price'] ?? $item['price'] ?? 0);
+                        $img = !empty($item['image']) ? (string)$item['image'] : 'asset/images/tiramisu.jpg';
+                        $itemId = (int)($item['id'] ?? $item['item_id'] ?? 0);
+                        ?>
             <article class="product-card">
                 <div class="product-thumb">
                     <img src="<?= htmlspecialchars($img, ENT_QUOTES, 'UTF-8') ?>"
-                        alt="<?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>" class="product-image">
+                        alt="<?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        class="product-image">
                     <span class="product-tag tag-bestseller">BEST SELLER</span>
                 </div>
                 <div class="product-body">
-                    <h3 class="product-name"><?= htmlspecialchars((string)$item['name'], ENT_QUOTES, 'UTF-8') ?>
+                    <span
+                        class="product-category"><?= htmlspecialchars((string)($item['category_name'] ?? 'Bán chạy'), ENT_QUOTES, 'UTF-8') ?></span>
+                    <h3 class="product-name"><?= htmlspecialchars((string)($item['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
                     </h3>
                     <div class="product-footer">
                         <div class="price-group">
                             <span class="price-current"><?= number_format($price, 0, ',', '.') ?>đ</span>
                         </div>
-                        <a href="index.php?page=detail&item_id=<?= (int)$item['id'] ?>" class="card-action-btn">
-                            Mua ngay
+                        <a href="index.php?action=detail&id=<?= $itemId ?>" class="card-action-btn">
+                            Chọn món
                         </a>
                     </div>
                 </div>
@@ -314,146 +401,87 @@
         <?php endif; ?>
     </section>
     <?php endif; ?>
+    <?php
+$orderContext = $_SESSION['order_context'] ?? [];
 
+$isDineIn = ($orderContext['type'] ?? '') === 'dine_in';
+
+$tableId = (int)($orderContext['table_id'] ?? 0);
+$qrToken = (string)($orderContext['qr_token'] ?? '');
+?>
+
+    <?php if ($isDineIn && $tableId > 0 && $qrToken !== ''): ?>
+
+    <script>
+    (() => {
+        'use strict';
+
+        const tableId = <?= json_encode($tableId) ?>;
+        const token = <?= json_encode($qrToken) ?>;
+
+        const heartbeatUrl = 'index.php?page=api_table_heartbeat';
+
+        // Mỗi tab có một connection_id riêng.
+        let connId = sessionStorage.getItem('cocake_conn_id');
+
+        if (!connId) {
+            connId = crypto.randomUUID ?
+                crypto.randomUUID() :
+                'conn_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+
+            sessionStorage.setItem('cocake_conn_id', connId);
+        }
+
+        let sending = false;
+
+        async function sendHeartbeat() {
+            if (sending) return;
+
+            sending = true;
+
+            try {
+                const response = await fetch(heartbeatUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        table_id: tableId,
+                        token: token,
+                        conn_id: connId
+                    }),
+                    cache: 'no-store'
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.ok) {
+                    console.error('CoCake heartbeat thất bại:', result);
+                    return;
+                }
+
+                console.log('CoCake heartbeat thành công:', {
+                    table_id: tableId,
+                    conn_id: connId
+                });
+
+            } catch (error) {
+                console.error('Không thể gửi heartbeat:', error);
+            } finally {
+                sending = false;
+            }
+        }
+
+        // Gửi ngay khi mở menu.
+        sendHeartbeat();
+
+        // Duy trì kết nối mỗi 8 giây.
+        setInterval(sendHeartbeat, 8000);
+
+    })();
+    </script>
+
+    <?php endif; ?>
 </main>
-
-<?php
-    // Chỉ theo dõi kết nối đối với khách đặt món tại bàn
-    $isDineIn = ($orderContext['type'] ?? '') === 'dine_in';
-
-    $tableId = (int)($orderContext['table_id'] ?? 0);
-    $qrToken = (string)($orderContext['qr_token'] ?? '');
-    ?>
-
-<?php if ($isDineIn && $tableId > 0 && $qrToken !== ''): ?>
-
-<script>
-(() => {
-    "use strict";
-
-    const tableId = <?= json_encode($tableId) ?>;
-    const token = <?= json_encode($qrToken) ?>;
-
-    // Mỗi tab có một mã kết nối riêng
-    const storageKey = `cocake_connection_${tableId}`;
-
-    function createConnectionId() {
-        if (window.crypto && typeof crypto.randomUUID === "function") {
-            return crypto.randomUUID();
-        }
-
-        return "conn_" + Date.now() + "_" +
-            Math.random().toString(36).substring(2, 12);
-    }
-
-    let connId = sessionStorage.getItem(storageKey);
-
-    if (!connId) {
-        connId = createConnectionId();
-        sessionStorage.setItem(storageKey, connId);
-    }
-
-    // Tạo URL API theo thư mục hiện tại của index.php
-    const heartbeatUrl = new URL("index.php", window.location.href);
-    heartbeatUrl.searchParams.set("page", "api_table_heartbeat");
-
-    const leaveUrl = new URL("index.php", window.location.href);
-    leaveUrl.searchParams.set("page", "api_table_leave");
-
-    const payload = {
-        table_id: tableId,
-        token: token,
-        conn_id: connId
-    };
-
-    let heartbeatTimer = null;
-    let isLeaving = false;
-
-    // =====================================================
-    // GỬI HEARTBEAT
-    // =====================================================
-
-    async function sendHeartbeat() {
-        if (isLeaving) return;
-
-        try {
-            const response = await fetch(heartbeatUrl.toString(), {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                credentials: "same-origin",
-                cache: "no-store",
-                body: JSON.stringify(payload)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || !result.ok) {
-                console.error("CoCake heartbeat thất bại:", result);
-                return;
-            }
-
-            console.log("CoCake: Thiết bị đã kết nối bàn", tableId);
-
-        } catch (error) {
-            console.error("CoCake heartbeat error:", error);
-        }
-    }
-
-    // Gửi ngay khi khách mở menu
-    sendHeartbeat();
-
-    // Gửi lại sau mỗi 20 giây
-    heartbeatTimer = setInterval(sendHeartbeat, 20000);
-
-    // =====================================================
-    // KHÁCH ĐÓNG TAB / RỜI TRANG
-    // =====================================================
-
-    function leaveTable() {
-        if (isLeaving) return;
-
-        isLeaving = true;
-
-        if (heartbeatTimer !== null) {
-            clearInterval(heartbeatTimer);
-        }
-
-        const data = new Blob(
-            [JSON.stringify(payload)], {
-                type: "application/json"
-            }
-        );
-
-        const sent = navigator.sendBeacon(
-            leaveUrl.toString(),
-            data
-        );
-
-        // sendBeacon có thể thất bại, thử fetch keepalive
-        if (!sent) {
-            fetch(leaveUrl.toString(), {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                credentials: "same-origin",
-                keepalive: true,
-                body: JSON.stringify(payload)
-            }).catch(error => {
-                console.error("CoCake leave error:", error);
-            });
-        }
-
-        console.log("CoCake: Đã gửi yêu cầu ngắt kết nối bàn", tableId);
-    }
-
-    window.addEventListener("pagehide", leaveTable);
-
-})();
-</script>
-
-<?php endif; ?>
 
 <?php require __DIR__ . '/layouts/users/footer.php'; ?>
