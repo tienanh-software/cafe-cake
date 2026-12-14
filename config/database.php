@@ -1,11 +1,4 @@
- <!-- $host = "localhost";
- $port = "3306";
- $dbname = "restaurant_db";
- $username = "root";
- $password = "013234656798ntaA@"; -->
-
-
- <?php
+<?php
 
 class Database
 {

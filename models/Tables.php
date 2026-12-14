@@ -15,7 +15,15 @@ class Tables extends BaseModel
 
         return $this->findAll($sql);
     }
-
+public function getTakeawayTable(): ?array
+{
+    return $this->findOne(
+        "SELECT table_id, table_number, qr_token, status
+         FROM TABLES
+         WHERE UPPER(TRIM(table_number)) = 'TAKE AWAY'
+         LIMIT 1"
+    ) ?: null;
+}
     public function getAvailable(): array
     {
         return $this->findAll(

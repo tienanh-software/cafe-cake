@@ -435,8 +435,8 @@ class Products extends BaseModel
                 AND mv.status = 'Đang bán'
 
             WHERE (
-                mi.item_name LIKE :keyword
-                OR mi.description LIKE :keyword
+                mi.item_name LIKE :keyword_name
+                OR mi.description LIKE :keyword_desc
             )
                 AND mi.status = 'Còn món'
                 AND c.status = 'Hiển thị'
@@ -452,8 +452,11 @@ class Products extends BaseModel
             ORDER BY mi.item_id DESC
         ";
 
+        $likeKeyword = '%' . $keyword . '%';
+
         $items = $this->findAll($sql, [
-            ':keyword' => '%' . $keyword . '%'
+            ':keyword_name' => $likeKeyword,
+            ':keyword_desc' => $likeKeyword,
         ]);
 
         return array_map(
@@ -471,6 +474,7 @@ class Products extends BaseModel
             SELECT
                 pc.combo_id,
                 pc.combo_name,
+                COALESCE(NULLIF(pc.image_url, ''), mi.image_url) AS image_url,
                 pc.date_start,
                 pc.date_end,
 
@@ -635,4 +639,151 @@ class Products extends BaseModel
 
         return $item;
     }
+
+    /**
+     * Lấy biến thể mặc định của sản phẩm để thêm vào giỏ.
+     * Chọn biến thể đang bán có giá cuối cùng thấp nhất.
+     */
+    public function getDefaultCartVariant(int $itemId): ?array
+    {
+        if ($itemId <= 0) {
+            return null;
+        }
+
+        $sql = "
+            SELECT
+                mi.item_id,
+                mi.item_name,
+                mi.image_url,
+                mi.status AS item_status,
+
+                c.status AS category_status,
+
+                mv.variant_id,
+                mv.variant_name,
+                mv.price AS original_price,
+                mv.discount,
+                (mv.price - mv.discount) AS final_price,
+                mv.status AS variant_status
+
+            FROM MENU_ITEM mi
+
+            INNER JOIN CATEGORY c
+                ON mi.category_id = c.category_id
+
+            INNER JOIN MENU_VARIANT mv
+                ON mi.item_id = mv.item_id
+
+            WHERE mi.item_id = :item_id
+                AND mi.status = 'Còn món'
+                AND c.status = 'Hiển thị'
+                AND mv.status = 'Đang bán'
+
+            ORDER BY
+                (mv.price - mv.discount) ASC,
+                mv.variant_id ASC
+
+            LIMIT 1
+        ";
+
+        return $this->findOne($sql, [
+            ':item_id' => $itemId
+        ]);
+    }
+
+    /**
+     * Lấy thông tin biến thể theo ID.
+     * Dùng để kiểm tra lại món trước khi cập nhật giỏ hàng.
+     */
+    public function getAvailableCartVariant(int $variantId): ?array
+    {
+        if ($variantId <= 0) {
+            return null;
+        }
+
+        $sql = "
+            SELECT
+                mi.item_id,
+                mi.item_name,
+                mi.image_url,
+                mi.status AS item_status,
+
+                c.status AS category_status,
+
+                mv.variant_id,
+                mv.variant_name,
+                mv.price AS original_price,
+                mv.discount,
+                (mv.price - mv.discount) AS final_price,
+                mv.status AS variant_status
+
+            FROM MENU_VARIANT mv
+
+            INNER JOIN MENU_ITEM mi
+                ON mv.item_id = mi.item_id
+
+            INNER JOIN CATEGORY c
+                ON mi.category_id = c.category_id
+
+            WHERE mv.variant_id = :variant_id
+                AND mv.status = 'Đang bán'
+                AND mi.status = 'Còn món'
+                AND c.status = 'Hiển thị'
+
+            LIMIT 1
+        ";
+
+        return $this->findOne($sql, [
+            ':variant_id' => $variantId
+        ]) ?: null;
+    }
+
+    /**
+     * Lấy danh sách biến thể thuộc một combo đang hoạt động kèm giá khuyến mãi.
+     */
+    public function getComboVariants(int $comboId): array
+    {
+        if ($comboId <= 0) {
+            return [];
+        }
+
+        $sql = "
+            SELECT
+                mi.item_id,
+                mi.item_name,
+                mi.image_url,
+                mv.variant_id,
+                mv.variant_name,
+                mv.price AS original_price,
+                mv.discount,
+                CASE
+                    WHEN p.promo_type = 'Giảm giá trực tiếp'
+                        THEN GREATEST(0, mv.price - p.promo_value)
+                    WHEN p.promo_type IN ('Phần trăm', 'GIAM_PHAN_TRAM')
+                        THEN GREATEST(0, mv.price * (1 - p.promo_value / 100))
+                    ELSE (mv.price - mv.discount)
+                END AS final_price
+            FROM PROMOTIONS_COMBO pc
+            INNER JOIN PROMOTIONS p
+                ON pc.combo_id = p.combo_id
+            INNER JOIN MENU_VARIANT mv
+                ON p.variant_id = mv.variant_id
+            INNER JOIN MENU_ITEM mi
+                ON mv.item_id = mi.item_id
+            INNER JOIN CATEGORY c
+                ON mi.category_id = c.category_id
+            WHERE pc.combo_id = :combo_id
+                AND CURRENT_DATE >= pc.date_start
+                AND (pc.date_end IS NULL OR CURRENT_DATE <= pc.date_end)
+                AND mv.status = 'Đang bán'
+                AND mi.status = 'Còn món'
+                AND c.status = 'Hiển thị'
+            ORDER BY mv.variant_id ASC
+        ";
+
+        return $this->findAll($sql, [
+            ':combo_id' => $comboId,
+        ]);
+    }
+
 }
