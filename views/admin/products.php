@@ -1,244 +1,377 @@
 <?php
 declare(strict_types=1);
 
-$pageTitle = 'Sản phẩm & Danh mục - CoCake';
-$pageHeading = 'Sản phẩm & Danh mục';
+$pageTitle = 'Quản Lý Sản Phẩm - CoCake';
+$pageHeading = 'Quản lý sản phẩm';
 $currentAdminPage = 'admin_products';
 require __DIR__ . '/../layouts/admin/header.php';
 ?>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-    <!-- Quản lý Danh mục -->
-    <section class="bg-ivory border border-coffee/15 rounded-2xl p-5 shadow-xs space-y-4">
-        <div class="flex items-center gap-2">
-            <i class="fa-solid fa-layer-group text-caramel"></i>
-            <h2 class="font-bold text-brownie text-base">Thêm Danh mục</h2>
+<!-- Thanh công cụ: Tìm kiếm + Thêm sản phẩm -->
+<div class="flex items-center gap-2.5">
+    <div class="relative flex-1">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-coffee/70 pointer-events-none">
+            <i class="fa-solid fa-magnifying-glass"></i>
+        </span>
+        <input type="text" id="prodSearch" onkeyup="filterProducts()" placeholder="Tìm tên bánh hoặc đồ uống..."
+            class="w-full pl-11 pr-4 py-3 bg-ivory border border-coffee/20 rounded-xl text-brownie placeholder-coffee/50 text-sm sm:text-base focus:outline-none focus:border-caramel">
+    </div>
+    <button type="button" onclick="openProdModal()"
+        class="shrink-0 h-12 px-4 rounded-xl bg-brownie hover:bg-coffee text-cream text-sm font-bold shadow-sm flex items-center gap-2 transition">
+        <i class="fa-solid fa-plus text-caramel"></i>
+        <span class="hidden sm:inline">Thêm sản phẩm</span>
+        <span class="sm:hidden">Thêm</span>
+    </button>
+</div>
+
+<!-- Lọc nhanh theo danh mục -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+    <button type="button" onclick="selectProdCat('all', this)"
+        class="prod-cat-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-brownie text-cream transition">
+        Tất cả (<?= count($products) ?>)
+    </button>
+    <?php foreach ($categories as $cat): ?>
+    <button type="button" onclick="selectProdCat('<?= (int)$cat['category_id'] ?>', this)"
+        class="prod-cat-btn shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-ivory border border-coffee/20 text-coffee hover:text-brownie transition">
+        <?= htmlspecialchars((string)$cat['category_name'], ENT_QUOTES, 'UTF-8') ?>
+    </button>
+    <?php endforeach; ?>
+</div>
+
+<!-- Danh sách thẻ Sản phẩm -->
+<section class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+    <?php if (empty($products)): ?>
+    <div class="sm:col-span-2 bg-ivory border border-coffee/15 rounded-2xl p-8 text-center text-sm text-coffee">
+        Chưa có sản phẩm nào.
+    </div>
+    <?php else: ?>
+    <?php foreach ($products as $prod):
+            $itemId = (int)$prod['item_id'];
+            $variants = $variantsByItem[$itemId] ?? [];
+            $isAvailable = (($prod['status'] ?? '') === 'Còn món');
+            $minPrice = !empty($variants) ? min(array_map(static fn($v) => (float)$v['price'], $variants)) : null;
+        ?>
+    <div data-name="<?= htmlspecialchars(mb_strtolower((string)$prod['item_name'], 'UTF-8'), ENT_QUOTES, 'UTF-8') ?>"
+        data-cat="<?= (int)$prod['category_id'] ?>"
+        class="prod-card bg-ivory border border-coffee/15 rounded-2xl p-4 shadow-xs flex flex-col justify-between gap-3">
+        <div class="flex items-start gap-3">
+            <?php if (!empty($prod['image_url'])): ?>
+            <img src="<?= htmlspecialchars((string)$prod['image_url'], ENT_QUOTES, 'UTF-8') ?>"
+                alt="<?= htmlspecialchars((string)$prod['item_name'], ENT_QUOTES, 'UTF-8') ?>"
+                class="w-16 h-16 rounded-xl object-cover border border-coffee/15 shrink-0">
+            <?php else: ?>
+            <div class="w-16 h-16 rounded-xl bg-cream flex items-center justify-center text-coffee/50 shrink-0">
+                <i class="fa-solid fa-cake-candles text-xl"></i>
+            </div>
+            <?php endif; ?>
+
+            <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold text-caramel uppercase tracking-wide">
+                            <?= htmlspecialchars((string)($prod['category_name'] ?? 'Chưa phân loại'), ENT_QUOTES, 'UTF-8') ?>
+                        </span>
+                        <h3 class="font-extrabold text-base text-brownie truncate">
+                            <?= htmlspecialchars((string)$prod['item_name'], ENT_QUOTES, 'UTF-8') ?>
+                        </h3>
+                    </div>
+                </div>
+
+                <div class="mt-1.5 flex items-center gap-2 text-xs text-coffee">
+                    <?php if ($minPrice !== null): ?>
+                    <span class="font-extrabold text-brownie tabular-nums">Từ
+                        <?= number_format($minPrice, 0, ',', '.') ?>đ</span>
+                    <span>&bull;</span>
+                    <?php endif; ?>
+                    <a href="index.php?page=admin_variants" class="font-semibold text-caramel hover:underline">
+                        <?= count($variants) ?> biến thể
+                    </a>
+                </div>
+            </div>
         </div>
 
-        <form action="index.php?page=admin_category_store" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Tên danh mục</label>
-                <input type="text" name="category_name" required placeholder="VD: Bánh Ngọt"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Trạng thái</label>
-                <select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm font-semibold text-brownie">
-                    <option value="Hiển thị">Hiển thị</option>
-                    <option value="Tạm ẩn">Tạm ẩn</option>
+        <div class="pt-3 border-t border-coffee/10 flex items-center justify-between gap-2">
+            <form action="index.php?page=admin_product_update" method="POST">
+                <input type="hidden" name="item_id" value="<?= $itemId ?>">
+                <input type="hidden" name="item_name"
+                    value="<?= htmlspecialchars((string)$prod['item_name'], ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="category_id" value="<?= (int)$prod['category_id'] ?>">
+                <input type="hidden" name="description"
+                    value="<?= htmlspecialchars((string)($prod['description'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="options"
+                    value="<?= htmlspecialchars((string)($prod['options'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="current_image_url"
+                    value="<?= htmlspecialchars((string)($prod['image_url'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="image_url"
+                    value="<?= htmlspecialchars((string)($prod['image_url'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                <select name="status" onchange="this.form.submit()"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold border transition <?= $isAvailable ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200' ?>">
+                    <option value="Còn món" <?= $isAvailable ? 'selected' : '' ?>>Còn món</option>
+                    <option value="Hết món" <?= !$isAvailable ? 'selected' : '' ?>>Hết món</option>
                 </select>
-            </div>
-            <div class="sm:col-span-2">
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Mô tả</label>
-                <input type="text" name="description" placeholder="Mô tả ngắn (không bắt buộc)"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie">
-            </div>
-            <div class="sm:col-span-2">
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-brownie text-cream text-sm font-bold hover:opacity-95 transition">
-                    <i class="fa-solid fa-plus mr-1.5"></i>Thêm danh mục
+            </form>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openEditImageModal(this)" data-item-id="<?= $itemId ?>"
+                    data-item-name="<?= htmlspecialchars((string)$prod['item_name'], ENT_QUOTES, 'UTF-8') ?>"
+                    data-category-id="<?= (int)$prod['category_id'] ?>"
+                    data-description="<?= htmlspecialchars((string)($prod['description'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                    data-options="<?= htmlspecialchars((string)($prod['options'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                    data-status="<?= htmlspecialchars((string)($prod['status'] ?? 'Còn món'), ENT_QUOTES, 'UTF-8') ?>"
+                    data-image-url="<?= htmlspecialchars((string)($prod['image_url'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                    class="h-10 px-3.5 rounded-xl bg-cream hover:bg-caramel/20 text-brownie text-xs font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-image text-[11px] text-caramel"></i> Đổi ảnh
                 </button>
+
+                <a href="index.php?page=admin_product_delete&id=<?= $itemId ?>" onclick="return confirm('Xóa món này?')"
+                    class="h-10 px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i> Xóa
+                </a>
             </div>
-        </form>
-
-        <div class="pt-2 border-t border-coffee/15 overflow-x-auto">
-            <table class="w-full text-sm text-left">
-                <thead class="bg-cream/80 text-coffee text-xs uppercase font-bold">
-                    <tr>
-                        <th class="px-3 py-2.5">Danh mục</th>
-                        <th class="px-3 py-2.5">Trạng thái</th>
-                        <th class="px-3 py-2.5 text-right">Xóa</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-coffee/10">
-                    <?php foreach ($categories as $cat): ?>
-                        <tr>
-                            <td class="px-3 py-2.5">
-                                <div class="font-bold text-brownie"><?= htmlspecialchars((string)$cat['category_name'], ENT_QUOTES, 'UTF-8') ?></div>
-                                <?php if (!empty($cat['description'])): ?>
-                                    <div class="text-xs text-coffee"><?= htmlspecialchars((string)$cat['description'], ENT_QUOTES, 'UTF-8') ?></div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-3 py-2.5">
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold <?= ($cat['status'] ?? '') === 'Hiển thị' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' ?>">
-                                    <?= htmlspecialchars((string)$cat['status'], ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                            </td>
-                            <td class="px-3 py-2.5 text-right">
-                                <a href="index.php?page=admin_category_delete&id=<?= (int)$cat['category_id'] ?>"
-                                   onclick="return confirm('Xóa danh mục này?')"
-                                   class="inline-flex px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100">Xóa</a>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
         </div>
-    </section>
+    </div>
+    <?php endforeach; ?>
+    <?php endif; ?>
+</section>
 
-    <!-- Thêm món mới -->
-    <section class="bg-ivory border border-coffee/15 rounded-2xl p-5 shadow-xs space-y-4">
-        <div class="flex items-center gap-2">
-            <i class="fa-solid fa-mug-hot text-caramel"></i>
-            <h2 class="font-bold text-brownie text-base">Thêm Món mới</h2>
+<!-- MODAL: Thêm Sản phẩm mới -->
+<div id="prodModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+    <div onclick="closeProdModal()" class="absolute inset-0 bg-brownie/45 backdrop-blur-xs"></div>
+
+    <div
+        class="relative w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-ivory rounded-t-3xl sm:rounded-3xl p-6 border-t sm:border border-coffee/20 shadow-2xl">
+        <div class="flex items-center justify-between mb-5">
+            <h3 class="text-lg font-extrabold text-brownie">Thêm sản phẩm mới</h3>
+            <button type="button" onclick="closeProdModal()"
+                class="w-10 h-10 rounded-xl bg-cream text-coffee flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
 
-        <form action="index.php?page=admin_product_store" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form action="index.php?page=admin_product_store" method="POST" enctype="multipart/form-data"
+            class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Tên món</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Tên món</label>
                 <input type="text" name="item_name" required placeholder="VD: Latte Hạnh Nhân"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie">
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie focus:outline-none focus:border-caramel">
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Danh mục</label>
-                <select name="category_id" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm font-semibold text-brownie">
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Danh mục</label>
+                <select name="category_id" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm font-semibold text-brownie focus:outline-none focus:border-caramel">
                     <option value="">-- Chọn danh mục --</option>
                     <?php foreach ($categories as $cat): ?>
-                        <option value="<?= (int)$cat['category_id'] ?>">
-                            <?= htmlspecialchars((string)$cat['category_name'], ENT_QUOTES, 'UTF-8') ?>
-                        </option>
+                    <option value="<?= (int)$cat['category_id'] ?>">
+                        <?= htmlspecialchars((string)$cat['category_name'], ENT_QUOTES, 'UTF-8') ?>
+                    </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Size mặc định</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Size mặc định</label>
                 <input type="text" name="default_variant_name" value="Size Vừa (M)"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie">
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie focus:outline-none focus:border-caramel">
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Giá bán (đ)</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Giá bán (đ)</label>
                 <input type="number" name="default_price" min="0" step="1000" value="35000" required
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie tabular-nums">
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie tabular-nums focus:outline-none focus:border-caramel">
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Upload ảnh</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Upload ảnh</label>
                 <input type="file" name="image_file" accept="image/*"
-                    class="w-full px-3 py-2 rounded-xl bg-cream/60 border border-coffee/20 text-xs text-brownie">
+                    class="w-full px-3 py-2 rounded-xl bg-cream/60 border border-coffee/25 text-xs text-brownie">
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Hoặc URL ảnh</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Hoặc URL ảnh</label>
                 <input type="text" name="image_url" placeholder="assets/images/..."
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie">
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie focus:outline-none focus:border-caramel">
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Tùy chọn (Options)</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Tùy chọn
+                    (Options)</label>
                 <input type="text" name="options" placeholder="Ít đá, 50% đường..."
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie">
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie focus:outline-none focus:border-caramel">
             </div>
             <div>
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Trạng thái</label>
-                <select name="status" class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/20 text-sm font-semibold text-brownie">
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Trạng thái</label>
+                <select name="status"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm font-semibold text-brownie focus:outline-none focus:border-caramel">
                     <option value="Còn món">Còn món</option>
                     <option value="Hết món">Hết món</option>
                 </select>
             </div>
             <div class="sm:col-span-2">
-                <label class="block text-xs font-bold text-coffee uppercase mb-1">Mô tả</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Mô tả</label>
                 <textarea name="description" rows="2" placeholder="Mô tả hương vị món..."
-                    class="w-full px-3.5 py-2 rounded-xl bg-cream/60 border border-coffee/20 text-sm text-brownie"></textarea>
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie focus:outline-none focus:border-caramel"></textarea>
             </div>
-            <div class="sm:col-span-2">
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-caramel text-white text-sm font-bold hover:opacity-95 transition">
-                    <i class="fa-solid fa-floppy-disk mr-1.5"></i>Lưu món mới
-                </button>
+            <div class="sm:col-span-2 flex gap-3 pt-2">
+                <button type="button" onclick="closeProdModal()"
+                    class="flex-1 h-12 rounded-xl bg-cream text-coffee font-bold text-sm">Hủy</button>
+                <button type="submit"
+                    class="flex-1 h-12 rounded-xl bg-brownie text-cream font-bold text-sm shadow-md">Lưu món
+                    mới</button>
             </div>
         </form>
-    </section>
+    </div>
 </div>
 
-<!-- Danh sách món & biến thể -->
-<section class="bg-ivory border border-coffee/15 rounded-2xl shadow-xs overflow-hidden">
-    <div class="px-5 py-3.5 border-b border-coffee/15 flex items-center justify-between">
-        <h2 class="font-bold text-brownie text-base">Danh sách Món &amp; Biến thể (<?= count($products) ?>)</h2>
-    </div>
+<!-- MODAL: Cập nhật ảnh sản phẩm -->
+<div id="editImageModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center">
+    <div onclick="closeEditImageModal()" class="absolute inset-0 bg-brownie/45 backdrop-blur-xs"></div>
 
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-            <thead class="bg-cream/80 text-coffee text-xs uppercase font-bold">
-                <tr>
-                    <th class="px-4 py-3">Món</th>
-                    <th class="px-4 py-3">Trạng thái</th>
-                    <th class="px-4 py-3">Biến thể (Size / Giá)</th>
-                    <th class="px-4 py-3">Thêm biến thể</th>
-                    <th class="px-4 py-3 text-right">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-coffee/10">
-                <?php foreach ($products as $prod): ?>
-                    <?php
-                        $itemId = (int)$prod['item_id'];
-                        $variants = $variantsByItem[$itemId] ?? [];
-                    ?>
-                    <tr class="hover:bg-cream/40 transition">
-                        <td class="px-4 py-3">
-                            <div class="flex items-center gap-3">
-                                <?php if (!empty($prod['image_url'])): ?>
-                                    <img src="<?= htmlspecialchars((string)$prod['image_url'], ENT_QUOTES, 'UTF-8') ?>" alt=""
-                                        class="w-12 h-12 rounded-xl object-cover border border-coffee/15 shrink-0">
-                                <?php else: ?>
-                                    <div class="w-12 h-12 rounded-xl bg-cream flex items-center justify-center text-coffee/50 shrink-0">
-                                        <i class="fa-solid fa-image"></i>
-                                    </div>
-                                <?php endif; ?>
-                                <div>
-                                    <div class="font-bold text-brownie"><?= htmlspecialchars((string)$prod['item_name'], ENT_QUOTES, 'UTF-8') ?></div>
-                                    <div class="text-xs text-coffee"><?= htmlspecialchars((string)($prod['category_name'] ?? 'Chưa phân loại'), ENT_QUOTES, 'UTF-8') ?></div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <form action="index.php?page=admin_product_update" method="POST">
-                                <input type="hidden" name="item_id" value="<?= $itemId ?>">
-                                <input type="hidden" name="item_name" value="<?= htmlspecialchars((string)$prod['item_name'], ENT_QUOTES, 'UTF-8') ?>">
-                                <input type="hidden" name="category_id" value="<?= (int)$prod['category_id'] ?>">
-                                <input type="hidden" name="description" value="<?= htmlspecialchars((string)($prod['description'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                                <input type="hidden" name="options" value="<?= htmlspecialchars((string)($prod['options'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                                <input type="hidden" name="image_url" value="<?= htmlspecialchars((string)($prod['image_url'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                                <select name="status" onchange="this.form.submit()"
-                                    class="px-2.5 py-1.5 rounded-lg bg-cream border border-coffee/20 text-xs font-semibold text-brownie">
-                                    <option value="Còn món" <?= ($prod['status'] ?? '') === 'Còn món' ? 'selected' : '' ?>>Còn món</option>
-                                    <option value="Hết món" <?= ($prod['status'] ?? '') === 'Hết món' ? 'selected' : '' ?>>Hết món</option>
-                                </select>
-                            </form>
-                        </td>
-                        <td class="px-4 py-3">
-                            <?php if (empty($variants)): ?>
-                                <span class="text-xs font-semibold text-red-600">Chưa có biến thể</span>
-                            <?php else: ?>
-                                <div class="space-y-1">
-                                    <?php foreach ($variants as $v): ?>
-                                        <div class="flex items-center gap-2 text-xs">
-                                            <span class="font-bold text-brownie"><?= htmlspecialchars((string)$v['variant_name'], ENT_QUOTES, 'UTF-8') ?></span>
-                                            <span class="tabular-nums text-coffee font-semibold"><?= number_format((float)$v['price'], 0, ',', '.') ?>đ</span>
-                                            <?php if ((float)$v['discount'] > 0): ?>
-                                                <span class="text-red-600 font-semibold">(-<?= number_format((float)$v['discount'], 0, ',', '.') ?>đ)</span>
-                                            <?php endif; ?>
-                                            <a href="index.php?page=admin_variant_delete&id=<?= (int)$v['variant_id'] ?>"
-                                               onclick="return confirm('Xóa biến thể này?')"
-                                               class="text-red-600 hover:underline font-semibold">[Xóa]</a>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            <?php endif; ?>
-                        </td>
-                        <td class="px-4 py-3">
-                            <form action="index.php?page=admin_variant_store" method="POST" class="flex flex-wrap gap-1.5">
-                                <input type="hidden" name="item_id" value="<?= $itemId ?>">
-                                <input type="text" name="variant_name" placeholder="Size L" required class="w-20 px-2 py-1 rounded-lg bg-cream/60 border border-coffee/20 text-xs">
-                                <input type="number" name="price" placeholder="Giá" min="0" step="1000" required class="w-20 px-2 py-1 rounded-lg bg-cream/60 border border-coffee/20 text-xs tabular-nums">
-                                <input type="number" name="discount" placeholder="Giảm" min="0" step="1000" value="0" class="w-16 px-2 py-1 rounded-lg bg-cream/60 border border-coffee/20 text-xs tabular-nums">
-                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-brownie text-cream text-xs font-bold">+ Thêm</button>
-                            </form>
-                        </td>
-                        <td class="px-4 py-3 text-right">
-                            <a href="index.php?page=admin_product_delete&id=<?= $itemId ?>"
-                               onclick="return confirm('Xóa món này?')"
-                               class="inline-flex px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition">Xóa món</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+    <div
+        class="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-ivory rounded-t-3xl sm:rounded-3xl p-6 border-t sm:border border-coffee/20 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="text-lg font-extrabold text-brownie">Cập nhật ảnh sản phẩm</h3>
+                <p id="editImgProdName" class="text-xs text-coffee mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeEditImageModal()"
+                class="w-10 h-10 rounded-xl bg-cream text-coffee flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form action="index.php?page=admin_product_update" method="POST" enctype="multipart/form-data"
+            class="space-y-3.5">
+            <input type="hidden" name="item_id" id="editImgItemId">
+            <input type="hidden" name="item_name" id="editImgItemNameInput">
+            <input type="hidden" name="category_id" id="editImgCategoryId">
+            <input type="hidden" name="description" id="editImgDescription">
+            <input type="hidden" name="options" id="editImgOptions">
+            <input type="hidden" name="status" id="editImgStatus">
+            <input type="hidden" name="current_image_url" id="editImgCurrentUrl">
+
+            <div class="flex items-center justify-center">
+                <img id="editImgPreview" src="" alt=""
+                    class="w-28 h-28 rounded-2xl object-cover border border-coffee/20 bg-cream hidden">
+                <div id="editImgPlaceholder"
+                    class="w-28 h-28 rounded-2xl bg-cream border border-coffee/15 flex items-center justify-center text-coffee/40">
+                    <i class="fa-solid fa-cake-candles text-3xl"></i>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Upload ảnh
+                    mới</label>
+                <input type="file" name="image_file" id="editImgFile" accept="image/*"
+                    onchange="previewUploadedImage(this)"
+                    class="w-full px-3 py-2 rounded-xl bg-cream/60 border border-coffee/25 text-xs text-brownie">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-coffee mb-1.5">Hoặc nhập URL ảnh
+                    mới</label>
+                <input type="text" name="image_url" id="editImgUrlInput" oninput="previewUrlImage(this.value)"
+                    placeholder="assets/images/..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream/60 border border-coffee/25 text-sm text-brownie focus:outline-none focus:border-caramel">
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeEditImageModal()"
+                    class="flex-1 h-12 rounded-xl bg-cream text-coffee font-bold text-sm">Hủy</button>
+                <button type="submit"
+                    class="flex-1 h-12 rounded-xl bg-brownie text-cream font-bold text-sm shadow-md">Lưu ảnh</button>
+            </div>
+        </form>
     </div>
-</section>
+</div>
+
+<script>
+let selectedProdCat = 'all';
+
+function selectProdCat(catId, btn) {
+    selectedProdCat = catId;
+    document.querySelectorAll('.prod-cat-btn').forEach(b => {
+        b.classList.remove('bg-brownie', 'text-cream', 'font-bold');
+        b.classList.add('bg-ivory', 'border', 'border-coffee/20', 'text-coffee', 'font-semibold');
+    });
+    btn.classList.remove('bg-ivory', 'border', 'border-coffee/20', 'text-coffee', 'font-semibold');
+    btn.classList.add('bg-brownie', 'text-cream', 'font-bold');
+    filterProducts();
+}
+
+function filterProducts() {
+    const q = document.getElementById('prodSearch').value.trim().toLowerCase();
+    document.querySelectorAll('.prod-card').forEach(card => {
+        const name = card.getAttribute('data-name') || '';
+        const cat = card.getAttribute('data-cat') || '';
+        const matchName = name.includes(q);
+        const matchCat = (selectedProdCat === 'all' || cat === selectedProdCat);
+        card.style.display = (matchName && matchCat) ? '' : 'none';
+    });
+}
+
+function openProdModal() {
+    const modal = document.getElementById('prodModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeProdModal() {
+    const modal = document.getElementById('prodModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function setEditImgPreview(src) {
+    const img = document.getElementById('editImgPreview');
+    const placeholder = document.getElementById('editImgPlaceholder');
+    if (src && src.trim() !== '') {
+        img.src = src.trim();
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+    } else {
+        img.src = '';
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+    }
+}
+
+function openEditImageModal(btn) {
+    const itemName = btn.getAttribute('data-item-name') || '';
+    const imageUrl = btn.getAttribute('data-image-url') || '';
+
+    document.getElementById('editImgItemId').value = btn.getAttribute('data-item-id') || '';
+    document.getElementById('editImgItemNameInput').value = itemName;
+    document.getElementById('editImgProdName').textContent = itemName;
+    document.getElementById('editImgCategoryId').value = btn.getAttribute('data-category-id') || '';
+    document.getElementById('editImgDescription').value = btn.getAttribute('data-description') || '';
+    document.getElementById('editImgOptions').value = btn.getAttribute('data-options') || '';
+    document.getElementById('editImgStatus').value = btn.getAttribute('data-status') || 'Còn món';
+    document.getElementById('editImgCurrentUrl').value = imageUrl;
+    document.getElementById('editImgUrlInput').value = imageUrl;
+    document.getElementById('editImgFile').value = '';
+
+    setEditImgPreview(imageUrl);
+
+    const modal = document.getElementById('editImageModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeEditImageModal() {
+    const modal = document.getElementById('editImageModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function previewUploadedImage(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => setEditImgPreview(e.target.result);
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function previewUrlImage(val) {
+    const fileInput = document.getElementById('editImgFile');
+    if (!fileInput.files || !fileInput.files.length) {
+        setEditImgPreview(val);
+    }
+}
+</script>
 
 <?php require __DIR__ . '/../layouts/admin/footer.php'; ?>

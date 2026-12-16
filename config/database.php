@@ -6,7 +6,7 @@ class Database
     private string $port = "3306";
     private string $dbName = "restaurant_db";
     private string $username = "root";
-    private string $password = "";
+    private string $password = "013234656798ntaA@";
 
     private ?PDO $connection = null;
 

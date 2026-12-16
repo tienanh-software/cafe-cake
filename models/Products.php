@@ -474,7 +474,7 @@ class Products extends BaseModel
             SELECT
                 pc.combo_id,
                 pc.combo_name,
-                COALESCE(NULLIF(pc.image_url, ''), mi.image_url) AS image_url,
+                mi.image_url,
                 pc.date_start,
                 pc.date_end,
 

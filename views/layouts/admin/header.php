@@ -119,26 +119,38 @@ $navItemClass = static function (bool $active): string {
             </div>
 
             <nav class="space-y-1.5 text-sm">
+                <a href="index.php?page=admin_dashboard" class="<?= $navItemClass($currentAdminPage === 'admin_dashboard') ?>">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    <span>Báo cáo thống kê</span>
+                </a>
                 <a href="index.php?page=admin_tables" class="<?= $navItemClass($currentAdminPage === 'admin_tables') ?>">
                     <i class="fa-solid fa-qrcode w-5 text-center"></i>
                     <span>Bàn &amp; Mã QR</span>
                 </a>
                 <a href="index.php?page=admin_orders" class="<?= $navItemClass($currentAdminPage === 'admin_orders') ?>">
                     <i class="fa-solid fa-receipt w-5 text-center"></i>
-                    <span>Đơn hàng &amp; Doanh thu</span>
+                    <span>Quản lý đơn hàng</span>
                 </a>
                 <a href="index.php?page=kds" class="<?= $navItemClass($currentAdminPage === 'kds') ?>">
                     <i class="fa-solid fa-fire-burner w-5 text-center"></i>
                     <span>Quầy Pha Chế (KDS)</span>
                 </a>
                 <?php if ($isAdminRole): ?>
+                    <a href="index.php?page=admin_categories" class="<?= $navItemClass($currentAdminPage === 'admin_categories') ?>">
+                        <i class="fa-solid fa-layer-group w-5 text-center"></i>
+                        <span>Quản lý danh mục</span>
+                    </a>
                     <a href="index.php?page=admin_products" class="<?= $navItemClass($currentAdminPage === 'admin_products') ?>">
-                        <i class="fa-solid fa-mug-hot w-5 text-center"></i>
-                        <span>Sản phẩm &amp; Danh mục</span>
+                        <i class="fa-solid fa-cake-candles w-5 text-center"></i>
+                        <span>Quản lý sản phẩm</span>
+                    </a>
+                    <a href="index.php?page=admin_variants" class="<?= $navItemClass($currentAdminPage === 'admin_variants') ?>">
+                        <i class="fa-solid fa-sliders w-5 text-center"></i>
+                        <span>Quản lý biến thể</span>
                     </a>
                     <a href="index.php?page=admin_promos" class="<?= $navItemClass($currentAdminPage === 'admin_promos') ?>">
                         <i class="fa-solid fa-ticket w-5 text-center"></i>
-                        <span>Voucher &amp; Combo</span>
+                        <span>Mã khuyến mãi</span>
                     </a>
                     <a href="index.php?page=admin_staff" class="<?= $navItemClass($currentAdminPage === 'admin_staff') ?>">
                         <i class="fa-solid fa-users w-5 text-center"></i>

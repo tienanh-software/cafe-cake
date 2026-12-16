@@ -46,6 +46,32 @@ class AdminProductController
         return null;
     }
 
+    public function categories(): void
+    {
+        AdminAuthController::requireAdminRole();
+
+        $categories = $this->categoryModel->getAll();
+        $itemCounts = [];
+        $rows = $this->conn->query("SELECT category_id, COUNT(*) AS total FROM MENU_ITEM GROUP BY category_id")->fetchAll();
+        foreach ($rows as $r) {
+            $itemCounts[(int)$r['category_id']] = (int)$r['total'];
+        }
+
+        require_once __DIR__ . '/../views/admin/categories.php';
+    }
+
+    public function variants(): void
+    {
+        AdminAuthController::requireAdminRole();
+
+        $variants = $this->variantModel->getAll();
+        $products = $this->conn->query(
+            "SELECT item_id, item_name FROM MENU_ITEM ORDER BY item_name ASC"
+        )->fetchAll();
+
+        require_once __DIR__ . '/../views/admin/variants.php';
+    }
+
     public function index(): void
     {
         AdminAuthController::requireAdminRole();
@@ -82,7 +108,7 @@ class AdminProductController
                 $_SESSION['flash_error'] = 'Tên danh mục không được để trống.';
             }
         }
-        header('Location: index.php?page=admin_products');
+        header('Location: index.php?page=admin_categories');
         exit;
     }
 
@@ -99,7 +125,7 @@ class AdminProductController
                 $_SESSION['flash_success'] = "Đã cập nhật danh mục #{$id}.";
             }
         }
-        header('Location: index.php?page=admin_products');
+        header('Location: index.php?page=admin_categories');
         exit;
     }
 
@@ -115,7 +141,7 @@ class AdminProductController
                 $_SESSION['flash_error'] = 'Không thể xóa danh mục đang có sản phẩm hoặc đơn hàng liên quan.';
             }
         }
-        header('Location: index.php?page=admin_products');
+        header('Location: index.php?page=admin_categories');
         exit;
     }
 
@@ -180,11 +206,17 @@ class AdminProductController
             $desc = trim((string)($_POST['description'] ?? ''));
             $options = trim((string)($_POST['options'] ?? ''));
             $status = trim((string)($_POST['status'] ?? 'Còn món'));
+
+            $currentImageUrl = trim((string)($_POST['current_image_url'] ?? ''));
             $imageUrl = trim((string)($_POST['image_url'] ?? ''));
 
             $uploaded = $this->handleImageUpload($_FILES['image_file'] ?? null);
             if ($uploaded !== null) {
+                // Ưu tiên ảnh vừa upload
                 $imageUrl = $uploaded;
+            } elseif ($imageUrl === '') {
+                // Không nhập URL mới và không upload file -> giữ ảnh hiện tại
+                $imageUrl = $currentImageUrl;
             }
 
             if ($itemId > 0 && $name !== '' && $categoryId > 0) {
@@ -213,6 +245,7 @@ class AdminProductController
         header('Location: index.php?page=admin_products');
         exit;
     }
+
 
     public function deleteProduct(): void
     {
@@ -246,7 +279,7 @@ class AdminProductController
                 $_SESSION['flash_success'] = "Đã thêm biến thể '{$name}'.";
             }
         }
-        header('Location: index.php?page=admin_products');
+        header('Location: index.php?page=admin_variants');
         exit;
     }
 
@@ -265,7 +298,7 @@ class AdminProductController
                 $_SESSION['flash_success'] = "Đã cập nhật biến thể #{$variantId}.";
             }
         }
-        header('Location: index.php?page=admin_products');
+        header('Location: index.php?page=admin_variants');
         exit;
     }
 
@@ -281,7 +314,7 @@ class AdminProductController
                 $_SESSION['flash_error'] = 'Không thể xóa biến thể đã có trong đơn hàng. Hãy đổi sang Hết hàng.';
             }
         }
-        header('Location: index.php?page=admin_products');
+        header('Location: index.php?page=admin_variants');
         exit;
     }
 }

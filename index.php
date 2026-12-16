@@ -226,6 +226,18 @@ $routes = [
 
     // ================= ADMIN PRODUCTS & CATEGORIES =================
 
+    'admin_categories' => [
+        'controller' => 'AdminProductController',
+        'action' => 'categories',
+        'auth' => true,
+        'admin' => true,
+    ],
+    'admin_variants' => [
+        'controller' => 'AdminProductController',
+        'action' => 'variants',
+        'auth' => true,
+        'admin' => true,
+    ],
     'admin_products' => [
         'controller' => 'AdminProductController',
         'action' => 'index',
@@ -289,6 +301,11 @@ $routes = [
 
     // ================= ADMIN ORDERS & REVENUE =================
 
+    'admin_dashboard' => [
+        'controller' => 'AdminOrderController',
+        'action' => 'dashboard',
+        'auth' => true,
+    ],
     'admin_orders' => [
         'controller' => 'AdminOrderController',
         'action' => 'index',
